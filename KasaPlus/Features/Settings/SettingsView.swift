@@ -1,12 +1,10 @@
 import SwiftUI
 import UIKit
-import UserNotifications
 
 struct SettingsView: View {
 
     @Environment(AppSession.self) private var session
     @Environment(AppSettings.self) private var settings
-    @Environment(AppleAuthService.self) private var authService
     @Environment(BiometricLockService.self) private var lockService
     @Environment(ExchangeRateService.self) private var exchangeRates
     @Environment(NotificationService.self) private var notifications
@@ -14,8 +12,6 @@ struct SettingsView: View {
 
     @State private var isCategoryManagerPresented = false
     @State private var isBankManagerPresented = false
-    @State private var isSignOutConfirmationPresented = false
-    @State private var isDeleteAccountPresented = false
 
     var body: some View {
         NavigationStack {
@@ -23,34 +19,18 @@ struct SettingsView: View {
                 profileSection
                 securitySection
                 notificationSection
-                backupSection
                 managementSection
                 currencySection
-                appearanceSection
-                languageSection
+                preferencesSection
                 aboutSection
             }
+            .readableListWidth()
             .navigationTitle("Ayarlar")
             .sheet(isPresented: $isCategoryManagerPresented) {
                 CategoryManagementView()
             }
             .sheet(isPresented: $isBankManagerPresented) {
                 BankManagementView()
-            }
-            .sheet(isPresented: $isDeleteAccountPresented) {
-                DeleteAccountView()
-            }
-            .confirmationDialog(
-                "Oturumu kapat",
-                isPresented: $isSignOutConfirmationPresented,
-                titleVisibility: .visible
-            ) {
-                Button("Oturumu kapat", role: .destructive) {
-                    authService.signOut()
-                }
-                Button("Vazgeç", role: .cancel) {}
-            } message: {
-                Text("Verileriniz cihazınızda kalır. Tekrar giriş yaptığınızda kaldığınız yerden devam edersiniz.")
             }
             .task { await notifications.refreshAuthorizationStatus() }
         }
@@ -60,36 +40,11 @@ struct SettingsView: View {
 
     private var profileSection: some View {
         Section {
-            HStack(spacing: 14) {
-                AppLogoMark(size: 46)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.user.displayName ?? L10n.text("Kasa+ Kullanıcısı"))
-                        .font(.headline)
-                        .lineLimit(1)
-                    Text(session.user.email?.isEmpty == false
-                         ? (session.user.email ?? "")
-                         : L10n.text("Apple ID ile giriş yapıldı"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+            NavigationLink {
+                ProfileView()
+            } label: {
+                ProfileHeader(size: 46)
             }
-            .padding(.vertical, 4)
-
-            Button("Oturumu kapat", role: .destructive) {
-                isSignOutConfirmationPresented = true
-            }
-
-            // App Store Review Guideline 5.1.1(v): hesap oluşturmayı destekleyen
-            // uygulamalar hesabın uygulama içinden silinmesine de izin vermelidir.
-            Button("Hesabı sil", role: .destructive) {
-                isDeleteAccountPresented = true
-            }
-        } header: {
-            Text("Profil")
-        } footer: {
-            Text("\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz.")
         }
     }
 
@@ -118,8 +73,6 @@ struct SettingsView: View {
             }
         } header: {
             Text("Güvenlik")
-        } footer: {
-            Text("Uygulama açıldığında ve arka plandan döndüğünde kimlik doğrulaması istenir.")
         }
     }
 
@@ -148,20 +101,6 @@ struct SettingsView: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Button {
-                    Task {
-                        let content = UNMutableNotificationContent()
-                        content.title = L10n.text("Kasa+ Hatırlatma")
-                        content.body = L10n.text("Bu bir test bildirimidir.")
-                        content.sound = .default
-                        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)
-                        let request = UNNotificationRequest(identifier: "test_notification", content: content, trigger: trigger)
-                        try? await UNUserNotificationCenter.current().add(request)
-                    }
-                } label: {
-                    SettingsRowLabel(title: L10n.text("Bildirimi Test Et (3 sn)"), systemImage: "bell.and.waves.left.and.right", tint: .blue)
-                }
             } else if notifications.authorizationStatus == .notDetermined {
                 Button {
                     Task {
@@ -183,24 +122,7 @@ struct SettingsView: View {
         } header: {
             Text("Bildirimler")
         } footer: {
-            Text("Planlı ödemeler için vadeden 1 hafta önce, 1 gün önce ve vade günü hatırlatma gönderilir. Vade günü bildiriminde \"Ödedim\" ve \"Ertele\" seçenekleri bulunur.")
-        }
-    }
-
-    // MARK: - Yedekleme
-
-    private var backupSection: some View {
-        Section {
-            SettingsValueRow(
-                title: L10n.text("Durum"),
-                systemImage: "icloud",
-                tint: AppTheme.income,
-                value: L10n.text("Etkin")
-            )
-        } header: {
-            Text("Bulut Yedekleme")
-        } footer: {
-            Text("Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez.")
+            Text("Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır.")
         }
     }
 
@@ -231,8 +153,6 @@ struct SettingsView: View {
             }
         } header: {
             Text("Yönetim")
-        } footer: {
-            Text("Kategori ve banka listelerini düzenleyebilir, sıralayabilir ve silebilirsiniz.")
         }
     }
 
@@ -294,7 +214,6 @@ struct SettingsView: View {
             Text("Para Birimi")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Raporlarda tüm tutarlar ana para birimine çevrilerek toplanır.")
                 Text(exchangeRates.statusDescription)
                 if let error = exchangeRates.lastErrorMessage {
                     Text(error).foregroundStyle(.orange)
@@ -304,9 +223,9 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Görünüm
+    // MARK: - Görünüm & dil
 
-    private var appearanceSection: some View {
+    private var preferencesSection: some View {
         Section {
             Picker(selection: Binding(
                 get: { settings.appearance },
@@ -323,15 +242,7 @@ struct SettingsView: View {
                 )
             }
             .pickerStyle(.navigationLink)
-        } header: {
-            Text("Görünüm")
-        }
-    }
 
-    // MARK: - Dil
-
-    private var languageSection: some View {
-        Section {
             Picker(selection: Binding(
                 get: { settings.language },
                 set: { settings.language = $0 }
@@ -348,9 +259,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.navigationLink)
         } header: {
-            Text("Dil")
-        } footer: {
-            Text("Tarih ve sayı biçimleri seçtiğiniz dile göre güncellenir.")
+            Text("Görünüm")
         }
     }
 
@@ -365,15 +274,13 @@ struct SettingsView: View {
                 value: Self.versionString
             )
             SettingsValueRow(
-                title: L10n.text("Veri saklama"),
-                systemImage: "internaldrive",
-                tint: .secondary,
-                value: L10n.text("Cihazda")
+                title: L10n.text("Bulut Yedekleme"),
+                systemImage: "icloud",
+                tint: AppTheme.income,
+                value: L10n.text("Etkin")
             )
         } header: {
             Text("Hakkında")
-        } footer: {
-            Text("Kasa+ — günlük gelir/gider takibi.")
         }
     }
 
@@ -381,6 +288,87 @@ struct SettingsView: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
         return "\(version) (\(build))"
+    }
+}
+
+// MARK: - Profil sayfası
+
+/// Hesap bilgileri ve hesap işlemleri (oturumu kapat, hesabı sil).
+/// Ayarlar ana ekranını sade tutmak için profil satırının arkasında yer alır.
+private struct ProfileView: View {
+
+    @Environment(AppleAuthService.self) private var authService
+
+    @State private var isSignOutConfirmationPresented = false
+    @State private var isDeleteAccountPresented = false
+
+    var body: some View {
+        List {
+            Section {
+                ProfileHeader(size: 60)
+                    .padding(.vertical, 6)
+            }
+
+            Section {
+                Button("Oturumu kapat", role: .destructive) {
+                    isSignOutConfirmationPresented = true
+                }
+            }
+
+            // App Store Review Guideline 5.1.1(v): hesap oluşturmayı destekleyen
+            // uygulamalar hesabın uygulama içinden silinmesine de izin vermelidir.
+            Section {
+                Button("Hesabı sil", role: .destructive) {
+                    isDeleteAccountPresented = true
+                }
+            } footer: {
+                Text("\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz.")
+            }
+        }
+        .readableListWidth()
+        .navigationTitle("Profil")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $isDeleteAccountPresented) {
+            DeleteAccountView()
+        }
+        .confirmationDialog(
+            "Oturumu kapat",
+            isPresented: $isSignOutConfirmationPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Oturumu kapat", role: .destructive) {
+                authService.signOut()
+            }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            Text("Verileriniz cihazınızda kalır. Tekrar giriş yaptığınızda kaldığınız yerden devam edersiniz.")
+        }
+    }
+}
+
+/// Logo + ad + e-posta satırı; ayarlar listesinde ve profil sayfasında kullanılır.
+private struct ProfileHeader: View {
+
+    @Environment(AppSession.self) private var session
+    let size: CGFloat
+
+    var body: some View {
+        HStack(spacing: 14) {
+            AppLogoMark(size: size)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.user.displayName ?? L10n.text("Kasa+ Kullanıcısı"))
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(session.user.email?.isEmpty == false
+                     ? (session.user.email ?? "")
+                     : L10n.text("Apple ID ile giriş yapıldı"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

@@ -12,6 +12,9 @@
 		084EC69EBCBBBA161F1BCFE3 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CAF1CA3C8E88FDA56ED4A96 /* KeychainStore.swift */; };
 		086B661C296CF046412576DE /* ReportModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7357B3A4FBFA9CCAB6D9BA77 /* ReportModels.swift */; };
 		08A431C1EB2BD7F55EDBB71C /* PlannedPaymentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83A8E24D14DAAB80BC64F5ED /* PlannedPaymentRepository.swift */; };
+		0A11C0DE0001000000000001 /* AccountDeletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000001 /* AccountDeletionService.swift */; };
+		0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000002 /* DeleteAccountView.swift */; };
+		0A11C0DE0001000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */; };
 		0FF4150003B37036CE638614 /* PlannedPaymentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E04DAB6590B1BBD6101141 /* PlannedPaymentListView.swift */; };
 		15E00F2897B953F3F2477136 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A42BC13A0E6E75213BBCB21B /* Localizable.strings */; };
 		17CEBD84AE13CB07729A44FB /* ExchangeRateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CAEEBD6E68A0B6DA3B7F85 /* ExchangeRateService.swift */; };
@@ -21,9 +24,7 @@
 		236302CEEE383A4E59E39370 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 758955F12132AECF1DF59BCE /* Currency.swift */; };
 		281F736F7026931C8EE1742D /* PaymentMethod.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891348A1AA0386B627F62BBE /* PaymentMethod.swift */; };
 		2901980140ECC723BF2400E7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000A35C05E6BF30F3AE76948 /* SettingsView.swift */; };
-		0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000002 /* DeleteAccountView.swift */; };
 		2D2AEAD94D6C431F728EB1E1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 25C03D298EB0E3F902A51B74 /* Assets.xcassets */; };
-		0A11C0DE0001000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */; };
 		348BE259E66592B07FF86761 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465994AA270A28C15FD1A2C4 /* Formatters.swift */; };
 		350D94FA4976B0A68B345D8F /* TransactionEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF367988159D82E7B565B04C /* TransactionEditorView.swift */; };
 		37CE644483193E0A24B9254E /* ReportsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0EB029355A0092876334EA2 /* ReportsViewModel.swift */; };
@@ -69,19 +70,19 @@
 		F377ED6A107B3FEA07737759 /* TransactionFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F18D96FFA7DCBA0B922355 /* TransactionFilterView.swift */; };
 		F3F06D0695A52D123D59A1B1 /* PostponeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647E27F0276F89B4BAC40FC7 /* PostponeSheet.swift */; };
 		F48F8180D857E6A928714E79 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94FF57155609364DE0D2E45 /* AuthService.swift */; };
-		0A11C0DE0001000000000001 /* AccountDeletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000001 /* AccountDeletionService.swift */; };
 		F75C5727878BC6A61E0FB7CD /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C58C2947FFDCA190004C9E /* TransactionRowView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		000A35C05E6BF30F3AE76948 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		0A11C0DE0002000000000002 /* DeleteAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteAccountView.swift; sourceTree = "<group>"; };
 		03B9CFED774B7B292A63B136 /* DefaultCategories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultCategories.swift; sourceTree = "<group>"; };
+		0A11C0DE0002000000000001 /* AccountDeletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionService.swift; sourceTree = "<group>"; };
+		0A11C0DE0002000000000002 /* DeleteAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteAccountView.swift; sourceTree = "<group>"; };
+		0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		185DED321EDCAC691144D260 /* CategoryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditorView.swift; sourceTree = "<group>"; };
 		19C9984AAAD6AEA9792F3661 /* CurrencyConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyConverter.swift; sourceTree = "<group>"; };
 		1E8E284CA397F52509136038 /* TransactionListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionListViewModel.swift; sourceTree = "<group>"; };
 		25C03D298EB0E3F902A51B74 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		25FBC17FB7E2CA03AA1421A9 /* DashboardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardViewModel.swift; sourceTree = "<group>"; };
 		2765E27A30F6F30014A9E3EB /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		310287BBEE7F7367BE330BA5 /* PlannedPaymentListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentListViewModel.swift; sourceTree = "<group>"; };
@@ -144,7 +145,6 @@
 		F8C3848467CC4CAE98881CC6 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		F8E04DAB6590B1BBD6101141 /* PlannedPaymentListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentListView.swift; sourceTree = "<group>"; };
 		F94FF57155609364DE0D2E45 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
-		0A11C0DE0002000000000001 /* AccountDeletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionService.swift; sourceTree = "<group>"; };
 		F95A48C79086ACE11A1BECB9 /* TransactionListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionListView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -624,7 +624,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -657,7 +657,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -682,7 +682,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -737,7 +737,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;

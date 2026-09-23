@@ -229,6 +229,7 @@ struct PlannedPaymentListView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .readableListWidth()
         .refreshable {
             await exchangeRates.refresh()
             viewModel.load()

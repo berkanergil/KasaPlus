@@ -115,7 +115,7 @@ struct DashboardView: View {
     private func content(_ viewModel: DashboardViewModel) -> some View {
         @Bindable var viewModel = viewModel
 
-        VStack(spacing: 16) {
+        AdaptiveCardColumns {
             // Selamlama
             VStack(alignment: .leading, spacing: 2) {
                 Text(viewModel.greeting)
@@ -133,7 +133,7 @@ struct DashboardView: View {
                 QuickAddButton(type: .income) { onQuickAdd(.income) }
                 QuickAddButton(type: .expense) { onQuickAdd(.expense) }
             }
-
+        } leading: {
             // Dönem seçici
             CardContainer {
                 PeriodNavigator(
@@ -162,7 +162,7 @@ struct DashboardView: View {
             if !viewModel.trend.isEmpty {
                 trendCard(viewModel)
             }
-
+        } trailing: {
             // Karşılaştırma
             if let comparison = viewModel.comparison {
                 comparisonCard(comparison, label: viewModel.comparisonLabel)
@@ -176,7 +176,6 @@ struct DashboardView: View {
             // Son işlemler
             recentCard(viewModel)
         }
-        .padding(16)
     }
 
     // MARK: - Kartlar
@@ -433,7 +432,8 @@ private struct ComparisonRow: View {
         HStack {
             Text(title)
                 .font(.footnote)
-                .frame(width: 44, alignment: .leading)
+                .fixedSize()
+                .frame(minWidth: 44, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(Formatters.money(currentValue, currency: currency))

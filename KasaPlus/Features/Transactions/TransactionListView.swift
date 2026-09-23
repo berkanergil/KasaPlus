@@ -207,6 +207,7 @@ struct TransactionListView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .readableListWidth()
         .searchable(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
         .onChange(of: viewModel.filter.searchText) { _, _ in viewModel.load() }
         .onChange(of: viewModel.period) { _, _ in viewModel.load() }

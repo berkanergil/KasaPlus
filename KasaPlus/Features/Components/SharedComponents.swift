@@ -35,6 +35,76 @@ struct CardContainer<Content: View>: View {
     }
 }
 
+// MARK: - iPad / geniş ekran düzeni
+
+/// Kart ekranlarının (Özet, Raporlar) içeriği. Dar ekranda tek sütun;
+/// iPad gibi geniş ekranda kartlar iki sütuna yayılır ve toplam genişlik
+/// sınırlanır, böylece kartlar ekran boyu uzamaz.
+struct AdaptiveCardColumns<Header: View, Leading: View, Trailing: View>: View {
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    @ViewBuilder var header: Header
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                VStack(spacing: 16) {
+                    header
+                    HStack(alignment: .top, spacing: 16) {
+                        VStack(spacing: 16) { leading }
+                        VStack(spacing: 16) { trailing }
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: AppLayout.wideContentWidth)
+            } else {
+                VStack(spacing: 16) {
+                    header
+                    leading
+                    trailing
+                }
+                .padding(16)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+enum AppLayout {
+    /// Kart ekranlarının geniş ekrandaki azami genişliği.
+    static let wideContentWidth: CGFloat = 1100
+    /// Liste/form ekranlarının geniş ekrandaki azami genişliği.
+    static let readableListWidth: CGFloat = 720
+}
+
+extension View {
+    /// Liste ve formları geniş ekranda ortalar; satırların iPad'de tüm
+    /// genişliğe yayılmasını engeller. Dar ekranda davranış değişmez.
+    func readableListWidth(_ maxWidth: CGFloat = AppLayout.readableListWidth) -> some View {
+        modifier(ReadableListWidth(maxWidth: maxWidth))
+    }
+}
+
+private struct ReadableListWidth: ViewModifier {
+    let maxWidth: CGFloat
+    @State private var containerWidth: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, max((containerWidth - maxWidth) / 2, 0), for: .scrollContent)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { containerWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { _, width in containerWidth = width }
+                }
+            }
+    }
+}
+
 // MARK: - Özet kutucuğu
 
 struct SummaryTile: View {

@@ -32,7 +32,7 @@ struct ReportsView: View {
     private func content(_ viewModel: ReportsViewModel) -> some View {
         @Bindable var viewModel = viewModel
 
-        VStack(spacing: 16) {
+        AdaptiveCardColumns {
             CardContainer {
                 PeriodNavigator(
                     period: $viewModel.period,
@@ -51,16 +51,20 @@ struct ReportsView: View {
                         message: L10n.text("Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin.")
                     )
                 }
-            } else {
+            }
+        } leading: {
+            if viewModel.hasData {
                 summaryCard(viewModel)
                 breakdownCard(viewModel)
+            }
+        } trailing: {
+            if viewModel.hasData {
                 trendCard(viewModel)
                 if let comparison = viewModel.comparison {
                     comparisonCard(comparison, label: viewModel.comparisonLabel)
                 }
             }
         }
-        .padding(16)
     }
 
     // MARK: - Özet
@@ -313,7 +317,8 @@ struct ReportsView: View {
         HStack {
             Text(title)
                 .font(.footnote)
-                .frame(width: 44, alignment: .leading)
+                .fixedSize()
+                .frame(minWidth: 44, alignment: .leading)
             Text(Formatters.money(previous, currency: settings.mainCurrency))
                 .font(.caption)
                 .foregroundStyle(.tertiary)

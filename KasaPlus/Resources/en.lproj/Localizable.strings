@@ -366,3 +366,5 @@
 "Gidere eklensin mi?" = "Add as an expense?";
 "Kategoriyi sil" = "Delete category";
 "Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez." = "Your data syncs automatically via iCloud to your other devices signed in with the same Apple Account; no manual step is needed.";
+
+"Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır." = "Planned payments are reminded one week and one day before, and on the due date.";

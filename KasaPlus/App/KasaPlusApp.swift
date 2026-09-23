@@ -37,6 +37,9 @@ struct KasaPlusApp: App {
             OwnershipMigrator.reassign(from: oldID, to: newID, context: container.mainContext)
         }
         _authService = State(initialValue: auth)
+
+        // 5) Apple Watch ile eşitleme
+        WatchSyncService.shared.activate()
     }
 
     var body: some Scene {

@@ -1,0 +1,249 @@
+import Foundation
+import WatchConnectivity
+
+/// iPhone tarafı: Apple Watch'a özet gönderir, Watch'tan gelen komutları işler.
+///
+/// Watch veritabanına doğrudan erişmez; tüm yazmalar burada, oturum açmış
+/// kullanıcının `AppSession`'ı üzerinden yapılır. Komut geldiğinde oturum henüz
+/// hazır değilse (uygulama arka planda uyandırıldıysa) komut diske yazılır ve
+/// oturum bağlandığında işlenir.
+@MainActor
+final class WatchSyncService: NSObject {
+
+    static let shared = WatchSyncService()
+
+    private weak var session: AppSession?
+    private var settings: AppSettings?
+    private var converterProvider: (() -> CurrencyConverter)?
+
+    private let defaults = UserDefaults.standard
+    private enum Keys {
+        static let pending = "watch.pendingCommands"
+        static let processed = "watch.processedCommandIDs"
+    }
+
+    private override init() {
+        super.init()
+    }
+
+    /// Uygulama açılışında bir kez çağrılır.
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        let wcSession = WCSession.default
+        wcSession.delegate = self
+        wcSession.activate()
+    }
+
+    /// Oturum açıldığında/kapandığında çağrılır. `nil` oturum kapalı demektir.
+    func attach(
+        session: AppSession?,
+        settings: AppSettings,
+        converter: @escaping () -> CurrencyConverter
+    ) {
+        self.session = session
+        self.settings = settings
+        self.converterProvider = converter
+
+        if session == nil {
+            // Oturum kapandı: bekleyen Watch komutları başka bir hesaba yazılmasın.
+            defaults.removeObject(forKey: Keys.pending)
+        } else {
+            processPendingCommands()
+        }
+        pushSnapshot()
+    }
+
+    /// Güncel özeti Watch'a gönderir. Veri değiştikçe çağrılır.
+    func pushSnapshot() {
+        guard WCSession.isSupported() else { return }
+        let wcSession = WCSession.default
+        guard wcSession.activationState == .activated,
+              wcSession.isPaired,
+              wcSession.isWatchAppInstalled
+        else { return }
+
+        let snapshot = makeSnapshot()
+        guard let data = try? JSONEncoder.watchSync.encode(snapshot) else { return }
+        try? wcSession.updateApplicationContext([WatchSyncKey.snapshot: data])
+    }
+
+    // MARK: - Özet
+
+    private func makeSnapshot() -> WatchSnapshot {
+        guard let session, let settings, let converterProvider else {
+            return .signedOut
+        }
+
+        let builder = ReportBuilder(converter: converterProvider())
+        let range = PeriodRange.make(period: .month, offset: 0)
+        var filter = TransactionFilter()
+        filter.dateRange = range.start ... range.end
+        let items = session.fetchTransactions(filter)
+        let summary = builder.summary(for: items)
+
+        let fallbackIcon = "questionmark.circle"
+        let fallbackColor = "#889096"
+
+        let upcoming = session.upcomingPlannedPayments(within: 30).prefix(8).map { payment in
+            let category = session.category(id: payment.categoryID)
+            return WatchPlannedPayment(
+                id: payment.id,
+                title: payment.title,
+                amount: payment.amount,
+                currencyCode: payment.currency.code,
+                dueDate: payment.dueDate,
+                iconName: category?.iconName ?? "calendar",
+                colorHex: category?.colorHex ?? fallbackColor
+            )
+        }
+
+        let recent = items.sorted { $0.date > $1.date }.prefix(8).map { item in
+            let category = session.category(id: item.categoryID)
+            return WatchTransaction(
+                id: item.id,
+                title: category?.name ?? L10n.text("Silinmiş kategori"),
+                amount: item.amount,
+                currencyCode: item.currency.code,
+                isIncome: item.type == .income,
+                date: item.date,
+                iconName: category?.iconName ?? fallbackIcon,
+                colorHex: category?.colorHex ?? fallbackColor
+            )
+        }
+
+        let categories = session.categories.map { category in
+            WatchCategory(
+                id: category.id,
+                name: category.name,
+                iconName: category.iconName,
+                colorHex: category.colorHex,
+                isIncome: category.type == .income
+            )
+        }
+
+        return WatchSnapshot(
+            isSignedIn: true,
+            generatedAt: .now,
+            currencyCode: settings.mainCurrency.code,
+            entryCurrencyCode: settings.defaultEntryCurrency.code,
+            periodTitle: range.title,
+            income: summary.income,
+            expense: summary.expense,
+            upcoming: Array(upcoming),
+            recent: Array(recent),
+            categories: categories
+        )
+    }
+
+    // MARK: - Komutlar
+
+    fileprivate func receive(_ data: Data) {
+        guard let command = try? JSONDecoder.watchSync.decode(WatchCommand.self, from: data) else { return }
+        guard !processedIDs.contains(command.id) else { return }
+
+        if session != nil {
+            apply(command)
+            pushSnapshot()
+        } else {
+            var pending = defaults.array(forKey: Keys.pending) as? [Data] ?? []
+            pending.append(data)
+            defaults.set(pending, forKey: Keys.pending)
+        }
+    }
+
+    private func processPendingCommands() {
+        let pending = defaults.array(forKey: Keys.pending) as? [Data] ?? []
+        defaults.removeObject(forKey: Keys.pending)
+        for data in pending {
+            guard let command = try? JSONDecoder.watchSync.decode(WatchCommand.self, from: data),
+                  !processedIDs.contains(command.id)
+            else { continue }
+            apply(command)
+        }
+    }
+
+    private func apply(_ command: WatchCommand) {
+        guard let session, let settings else { return }
+
+        switch command.action {
+        case let .addTransaction(isIncome, amount, categoryID, date):
+            let draft = TransactionDraft(
+                amount: amount,
+                date: date,
+                type: isIncome ? .income : .expense,
+                currency: settings.defaultEntryCurrency,
+                paymentMethod: .cash,
+                categoryID: categoryID,
+                note: ""
+            )
+            session.saveTransaction(draft)
+
+        case let .markPlannedPaymentPaid(paymentID):
+            session.markPlannedPaymentPaid(id: paymentID)
+        }
+
+        markProcessed(command.id)
+    }
+
+    /// Son işlenen komut kimlikleri — mesaj ile kuyruk aynı komutu iki kez getirirse
+    /// kayıt çiftlenmesin.
+    private var processedIDs: Set<UUID> {
+        let raw = defaults.stringArray(forKey: Keys.processed) ?? []
+        return Set(raw.compactMap(UUID.init(uuidString:)))
+    }
+
+    private func markProcessed(_ id: UUID) {
+        var raw = defaults.stringArray(forKey: Keys.processed) ?? []
+        raw.append(id.uuidString)
+        defaults.set(Array(raw.suffix(200)), forKey: Keys.processed)
+    }
+}
+
+// MARK: - WCSessionDelegate
+
+extension WatchSyncService: WCSessionDelegate {
+
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        Task { @MainActor in self.pushSnapshot() }
+    }
+
+    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    nonisolated func sessionDidDeactivate(_ session: WCSession) {
+        // Kullanıcı başka bir saate geçtiyse yeni saatle oturumu yeniden başlat.
+        session.activate()
+    }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.pushSnapshot() }
+    }
+
+    nonisolated func session(
+        _ session: WCSession,
+        didReceiveMessage message: [String: Any],
+        replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        guard let data = message[WatchSyncKey.command] as? Data else {
+            replyHandler([WatchSyncKey.accepted: false])
+            return
+        }
+        Task { @MainActor in
+            self.receive(data)
+            replyHandler([WatchSyncKey.accepted: true])
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let data = message[WatchSyncKey.command] as? Data else { return }
+        Task { @MainActor in self.receive(data) }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let data = userInfo[WatchSyncKey.command] as? Data else { return }
+        Task { @MainActor in self.receive(data) }
+    }
+}

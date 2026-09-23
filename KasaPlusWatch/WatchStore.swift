@@ -1,0 +1,156 @@
+import Foundation
+import Observation
+import WatchConnectivity
+
+/// Watch tarafı: iPhone'dan gelen özeti tutar ve kullanıcı işlemlerini iPhone'a iletir.
+///
+/// Son özet diske yazılır; iPhone uzaktayken de gösterilir. Gönderilen işlemler
+/// ekranda hemen yansıtılır (iyimser güncelleme); iPhone işleyince gelen yeni
+/// özet bunun yerini alır.
+@MainActor
+@Observable
+final class WatchStore: NSObject {
+
+    static let shared = WatchStore()
+
+    private(set) var snapshot: WatchSnapshot?
+    /// iPhone'a henüz ulaşmamış işlem sayısı.
+    private(set) var queuedCount = 0
+
+    private let defaults = UserDefaults.standard
+    private let snapshotKey = "watch.snapshot"
+
+    private override init() {
+        super.init()
+        if let data = defaults.data(forKey: snapshotKey) {
+            snapshot = try? JSONDecoder.watchSync.decode(WatchSnapshot.self, from: data)
+        }
+    }
+
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        session.delegate = self
+        session.activate()
+    }
+
+    func categories(isIncome: Bool) -> [WatchCategory] {
+        snapshot?.categories.filter { $0.isIncome == isIncome } ?? []
+    }
+
+    // MARK: - İşlemler
+
+    func addTransaction(isIncome: Bool, amount: Double, category: WatchCategory) {
+        let command = WatchCommand(
+            action: .addTransaction(isIncome: isIncome, amount: amount, categoryID: category.id, date: .now)
+        )
+        send(command)
+
+        guard var updated = snapshot else { return }
+        // Toplamlar ana para biriminde; kayıt başka birimdeyse kuru iPhone bilir.
+        if updated.entryCurrencyCode == updated.currencyCode {
+            if isIncome { updated.income += amount } else { updated.expense += amount }
+        }
+        let item = WatchTransaction(
+            id: command.id,
+            title: category.name,
+            amount: amount,
+            currencyCode: updated.entryCurrencyCode,
+            isIncome: isIncome,
+            date: .now,
+            iconName: category.iconName,
+            colorHex: category.colorHex
+        )
+        updated.recent.insert(item, at: 0)
+        apply(updated)
+    }
+
+    func markPaid(_ payment: WatchPlannedPayment) {
+        send(WatchCommand(action: .markPlannedPaymentPaid(paymentID: payment.id)))
+
+        guard var updated = snapshot else { return }
+        updated.upcoming.removeAll { $0.id == payment.id }
+        if payment.currencyCode == updated.currencyCode {
+            updated.expense += payment.amount
+        }
+        apply(updated)
+    }
+
+    // MARK: - Gönderim
+
+    /// iPhone erişilebilirse anında mesaj (iPhone uygulamasını arka planda uyandırır),
+    /// değilse kuyruk. Mesaj başarısız olursa da kuyruğa düşer; iPhone aynı komutu
+    /// kimliğinden tanıyıp iki kez işlemez.
+    private func send(_ command: WatchCommand) {
+        guard let data = try? JSONEncoder.watchSync.encode(command) else { return }
+        let payload = [WatchSyncKey.command: data]
+        let session = WCSession.default
+
+        guard session.activationState == .activated else {
+            enqueue(payload)
+            return
+        }
+
+        if session.isReachable {
+            // Yanıt beklenir: iPhone komutu işlediğini ancak böyle bildirebilir.
+            session.sendMessage(payload, replyHandler: { _ in }) { _ in
+                Task { @MainActor in self.enqueue(payload) }
+            }
+        } else {
+            enqueue(payload)
+        }
+    }
+
+    private func enqueue(_ payload: [String: Any]) {
+        WCSession.default.transferUserInfo(payload)
+        refreshQueuedCount()
+    }
+
+    private func refreshQueuedCount() {
+        queuedCount = WCSession.default.outstandingUserInfoTransfers.count
+    }
+
+    private func apply(_ newSnapshot: WatchSnapshot) {
+        snapshot = newSnapshot
+        if let data = try? JSONEncoder.watchSync.encode(newSnapshot) {
+            defaults.set(data, forKey: snapshotKey)
+        }
+    }
+
+    fileprivate func receive(context: [String: Any]) {
+        guard let data = context[WatchSyncKey.snapshot] as? Data,
+              let decoded = try? JSONDecoder.watchSync.decode(WatchSnapshot.self, from: data)
+        else { return }
+        apply(decoded)
+        refreshQueuedCount()
+    }
+}
+
+// MARK: - WCSessionDelegate
+
+extension WatchStore: WCSessionDelegate {
+
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        let context = session.receivedApplicationContext
+        Task { @MainActor in
+            self.receive(context: context)
+            self.refreshQueuedCount()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        Task { @MainActor in self.receive(context: applicationContext) }
+    }
+
+    nonisolated func session(
+        _ session: WCSession,
+        didFinish userInfoTransfer: WCSessionUserInfoTransfer,
+        error: Error?
+    ) {
+        Task { @MainActor in self.refreshQueuedCount() }
+    }
+}

@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(AppleAuthService.self) private var authService
     @Environment(BiometricLockService.self) private var lockService
     @Environment(ExchangeRateService.self) private var exchangeRates
+    @Environment(AppSettings.self) private var settings
     @Environment(NotificationService.self) private var notificationService
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -33,6 +34,12 @@ struct RootView: View {
         .onChange(of: authService.currentUser) { _, newUser in
             rebuildSession(for: newUser)
         }
+        // Apple Watch özetini güncel tut
+        .onChange(of: session?.dataVersion) { _, _ in WatchSyncService.shared.pushSnapshot() }
+        .onChange(of: settings.mainCurrency) { _, _ in WatchSyncService.shared.pushSnapshot() }
+        .onChange(of: settings.defaultEntryCurrency) { _, _ in WatchSyncService.shared.pushSnapshot() }
+        .onChange(of: settings.language) { _, _ in WatchSyncService.shared.pushSnapshot() }
+        .onChange(of: exchangeRates.snapshot) { _, _ in WatchSyncService.shared.pushSnapshot() }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             Task {
@@ -65,6 +72,7 @@ struct RootView: View {
     }
 
     private func rebuildSession(for user: AuthenticatedUser?) {
+        defer { attachWatchSync() }
         guard let user else {
             session = nil
             return
@@ -75,6 +83,12 @@ struct RootView: View {
                 modelContext: modelContext,
                 notificationService: notificationService
             )
+        }
+    }
+
+    private func attachWatchSync() {
+        WatchSyncService.shared.attach(session: session, settings: settings) { [exchangeRates, settings] in
+            CurrencyConverter(snapshot: exchangeRates.snapshot, mainCurrency: settings.mainCurrency)
         }
     }
 }

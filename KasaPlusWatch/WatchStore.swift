@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 /// Watch tarafı: iPhone'dan gelen özeti tutar ve kullanıcı işlemlerini iPhone'a iletir.
 ///
@@ -17,14 +18,9 @@ final class WatchStore: NSObject {
     /// iPhone'a henüz ulaşmamış işlem sayısı.
     private(set) var queuedCount = 0
 
-    private let defaults = UserDefaults.standard
-    private let snapshotKey = "watch.snapshot"
-
     private override init() {
         super.init()
-        if let data = defaults.data(forKey: snapshotKey) {
-            snapshot = try? JSONDecoder.watchSync.decode(WatchSnapshot.self, from: data)
-        }
+        snapshot = SharedSnapshotStore.load()
     }
 
     func activate() {
@@ -111,12 +107,16 @@ final class WatchStore: NSObject {
     }
 
     private func apply(_ newSnapshot: WatchSnapshot) {
+        let complicationChanged = snapshot.map { ComplicationContent($0) } != ComplicationContent(newSnapshot)
         snapshot = newSnapshot
-        if let data = try? JSONEncoder.watchSync.encode(newSnapshot) {
-            defaults.set(data, forKey: snapshotKey)
+        SharedSnapshotStore.save(newSnapshot)
+        // Komplikasyon bütçesi sınırlı: yalnızca kadranda görünen değer değiştiyse yenile.
+        if complicationChanged {
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
+    /// Yeni özet ya da komplikasyon aktarımı (`snapshot` anahtarı taşıyan sözlük).
     fileprivate func receive(context: [String: Any]) {
         guard let data = context[WatchSyncKey.snapshot] as? Data,
               let decoded = try? JSONDecoder.watchSync.decode(WatchSnapshot.self, from: data)
@@ -144,6 +144,12 @@ extension WatchStore: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         Task { @MainActor in self.receive(context: applicationContext) }
+    }
+
+    /// iPhone'un `transferCurrentComplicationUserInfo` ile gönderdiği özet; kadranda
+    /// komplikasyon varken Watch uygulaması arka planda uyandırılarak alınır.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        Task { @MainActor in self.receive(context: userInfo) }
     }
 
     nonisolated func session(

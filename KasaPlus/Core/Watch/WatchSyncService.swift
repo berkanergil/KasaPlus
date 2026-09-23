@@ -64,8 +64,21 @@ final class WatchSyncService: NSObject {
 
         let snapshot = makeSnapshot()
         guard let data = try? JSONEncoder.watchSync.encode(snapshot) else { return }
-        try? wcSession.updateApplicationContext([WatchSyncKey.snapshot: data])
+        let payload = [WatchSyncKey.snapshot: data]
+        try? wcSession.updateApplicationContext(payload)
+
+        // Kadranda komplikasyon varsa Watch uygulamasını arka planda uyandırarak
+        // komplikasyonu tazele. Günlük bütçe sınırlı; yalnızca görünen değer değiştiyse.
+        let content = ComplicationContent(snapshot)
+        if wcSession.isComplicationEnabled,
+           content != lastComplicationContent,
+           wcSession.remainingComplicationUserInfoTransfers > 0 {
+            wcSession.transferCurrentComplicationUserInfo(payload)
+            lastComplicationContent = content
+        }
     }
+
+    private var lastComplicationContent: ComplicationContent?
 
     // MARK: - Özet
 

@@ -27,8 +27,8 @@ enum WatchFormat {
         let style = FloatingPointFormatStyle<Double>.Currency(code: code)
             .precision(.fractionLength(amount.rounded() == amount ? 0 : 2))
         let text = abs(amount).formatted(style)
-        guard showsSign, amount != 0 else { return amount < 0 ? "-\(text)" : text }
-        return amount > 0 ? "+\(text)" : "-\(text)"
+        guard showsSign, amount != 0 else { return amount < 0 ? "−\(text)" : text }
+        return amount > 0 ? "+\(text)" : "−\(text)"
     }
 }
 

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "tr",
   "strings": {
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "%lld gün gecikti": {
       "localizations": {
         "en": {
@@ -31,12 +41,32 @@
         }
       }
     },
+    "B": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K"
+          }
+        }
+      }
+    },
     "Bu ay kayıt yok": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No records this month"
+          }
+        }
+      }
+    },
+    "Bu ayın neti ve sıradaki ödeme.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month's net and your next payment."
           }
         }
       }
@@ -107,6 +137,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category"
+          }
+        }
+      }
+    },
+    "M": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "M"
+          }
+        }
+      }
+    },
+    "NET": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NET"
+          }
+        }
+      }
+    },
+    "NET %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NET %@"
+          }
+        }
+      }
+    },
+    "Net %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net %@"
+          }
+        }
+      }
+    },
+    "Net · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net · %@"
           }
         }
       }

@@ -346,7 +346,7 @@ private struct ProfileView: View {
     }
 }
 
-/// Logo + ad + e-posta satırı; ayarlar listesinde ve profil sayfasında kullanılır.
+/// Avatar + ad + e-posta satırı; ayarlar listesinde ve profil sayfasında kullanılır.
 private struct ProfileHeader: View {
 
     @Environment(AppSession.self) private var session
@@ -354,7 +354,7 @@ private struct ProfileHeader: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            AppLogoMark(size: size)
+            ProfileAvatar(name: session.user.displayName, size: size)
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.user.displayName ?? L10n.text("Kasa+ Kullanıcısı"))
                     .font(.headline)

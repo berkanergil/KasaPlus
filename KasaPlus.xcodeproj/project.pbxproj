@@ -14,6 +14,7 @@
 		08A431C1EB2BD7F55EDBB71C /* PlannedPaymentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83A8E24D14DAAB80BC64F5ED /* PlannedPaymentRepository.swift */; };
 		0A11C0DE0001000000000001 /* AccountDeletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000001 /* AccountDeletionService.swift */; };
 		0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000002 /* DeleteAccountView.swift */; };
+		0A11C0DE0001000000000004 /* ProfileAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000004 /* ProfileAvatar.swift */; };
 		0A11C0DE0001000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */; };
 		0FF4150003B37036CE638614 /* PlannedPaymentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E04DAB6590B1BBD6101141 /* PlannedPaymentListView.swift */; };
 		15E00F2897B953F3F2477136 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A42BC13A0E6E75213BBCB21B /* Localizable.strings */; };
@@ -78,6 +79,7 @@
 		03B9CFED774B7B292A63B136 /* DefaultCategories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultCategories.swift; sourceTree = "<group>"; };
 		0A11C0DE0002000000000001 /* AccountDeletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionService.swift; sourceTree = "<group>"; };
 		0A11C0DE0002000000000002 /* DeleteAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteAccountView.swift; sourceTree = "<group>"; };
+		0A11C0DE0002000000000004 /* ProfileAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAvatar.swift; sourceTree = "<group>"; };
 		0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		185DED321EDCAC691144D260 /* CategoryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditorView.swift; sourceTree = "<group>"; };
 		19C9984AAAD6AEA9792F3661 /* CurrencyConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyConverter.swift; sourceTree = "<group>"; };
@@ -314,6 +316,7 @@
 			children = (
 				000A35C05E6BF30F3AE76948 /* SettingsView.swift */,
 				0A11C0DE0002000000000002 /* DeleteAccountView.swift */,
+				0A11C0DE0002000000000004 /* ProfileAvatar.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -546,6 +549,7 @@
 				37CE644483193E0A24B9254E /* ReportsViewModel.swift in Sources */,
 				2901980140ECC723BF2400E7 /* SettingsView.swift in Sources */,
 				0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */,
+				0A11C0DE0001000000000004 /* ProfileAvatar.swift in Sources */,
 				350D94FA4976B0A68B345D8F /* TransactionEditorView.swift in Sources */,
 				605360407528E01B51A6A145 /* TransactionEditorViewModel.swift in Sources */,
 				F377ED6A107B3FEA07737759 /* TransactionFilterView.swift in Sources */,

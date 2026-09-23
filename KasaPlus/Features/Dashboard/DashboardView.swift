@@ -27,7 +27,6 @@ struct DashboardView: View {
             .navigationTitle("Özet")
             .refreshable {
                 await exchangeRates.refresh()
-                await session.syncService.syncIfPossible()
                 viewModel?.load()
             }
         }

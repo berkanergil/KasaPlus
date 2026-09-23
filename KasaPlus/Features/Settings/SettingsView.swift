@@ -15,8 +15,7 @@ struct SettingsView: View {
     @State private var isCategoryManagerPresented = false
     @State private var isBankManagerPresented = false
     @State private var isSignOutConfirmationPresented = false
-    @State private var isSyncing = false
-    @State private var syncMessage: String?
+    @State private var isDeleteAccountPresented = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +36,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $isBankManagerPresented) {
                 BankManagementView()
+            }
+            .sheet(isPresented: $isDeleteAccountPresented) {
+                DeleteAccountView()
             }
             .confirmationDialog(
                 "Oturumu kapat",
@@ -78,8 +80,16 @@ struct SettingsView: View {
             Button("Oturumu kapat", role: .destructive) {
                 isSignOutConfirmationPresented = true
             }
+
+            // App Store Review Guideline 5.1.1(v): hesap oluşturmayı destekleyen
+            // uygulamalar hesabın uygulama içinden silinmesine de izin vermelidir.
+            Button("Hesabı sil", role: .destructive) {
+                isDeleteAccountPresented = true
+            }
         } header: {
             Text("Profil")
+        } footer: {
+            Text("\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz.")
         }
     }
 
@@ -184,59 +194,14 @@ struct SettingsView: View {
             SettingsValueRow(
                 title: L10n.text("Durum"),
                 systemImage: "icloud",
-                tint: session.syncService.isCloudConfigured ? AppTheme.income : .secondary,
-                value: session.syncService.cloudStatusDescription
+                tint: AppTheme.income,
+                value: L10n.text("Etkin")
             )
-
-            SettingsValueRow(
-                title: L10n.text("Son yedekleme"),
-                systemImage: "clock.arrow.circlepath",
-                tint: AppTheme.accent,
-                value: session.syncService.lastSyncDescription
-            )
-
-            Button {
-                Task {
-                    isSyncing = true
-                    let success = await session.syncService.syncNow()
-                    isSyncing = false
-                    syncMessage = success
-                        ? L10n.text("Yedekleme tamamlandı.")
-                        : (syncErrorText ?? L10n.text("Yedekleme yapılamadı."))
-                }
-            } label: {
-                HStack {
-                    SettingsRowLabel(
-                        title: L10n.text("Şimdi Yedekle"),
-                        systemImage: "arrow.triangle.2.circlepath",
-                        tint: AppTheme.accent
-                    )
-                    if isSyncing {
-                        Spacer()
-                        ProgressView().controlSize(.small)
-                    }
-                }
-            }
-            .disabled(isSyncing || !session.syncService.isCloudConfigured)
-
-            if let syncMessage {
-                Text(syncMessage)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         } header: {
             Text("Bulut Yedekleme")
         } footer: {
-            Text(session.syncService.isCloudConfigured
-                 ? "Veriler uygulama her açıldığında ve arka planda düzenli olarak yedeklenir."
-                 : "Uygulama tam fonksiyonel çalışmakta olup, cihazınızdaki veriler iCloud aracılığıyla yedeklenebilir.")
+            Text("Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez.")
         }
-    }
-
-    private var syncErrorText: String? {
-        if case .failed(let message) = session.syncService.state { return message }
-        return nil
     }
 
     // MARK: - Yönetim (kategoriler & bankalar)

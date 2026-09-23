@@ -231,7 +231,6 @@ struct PlannedPaymentListView: View {
         .listStyle(.insetGrouped)
         .refreshable {
             await exchangeRates.refresh()
-            await session.syncService.syncIfPossible()
             viewModel.load()
         }
     }

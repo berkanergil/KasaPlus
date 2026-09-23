@@ -76,7 +76,7 @@ enum PlannedPaymentStatus: String, CaseIterable, Codable, Identifiable, Sendable
 /// bir **gider** işlemine dönüşür; "Ertele" seçilirse yeni vade tarihi sorulur.
 @Model
 final class PlannedPayment {
-    @Attribute(.unique) var id: UUID
+    var id: UUID = UUID()
 
     /// Kullanıcının gördüğü başlık — örn. "Dükkân kirası", "Selçuk Ecza çeki"
     var title: String = ""
@@ -193,11 +193,6 @@ extension PlannedPayment {
 
     var isRecurring: Bool {
         recurrenceGroupID != nil && recurrenceFrequency != nil
-    }
-
-    var hasPendingChanges: Bool {
-        guard let syncedAt else { return true }
-        return updatedAt > syncedAt
     }
 
     /// Vadeye kalan gün sayısı (negatifse gecikmiş).

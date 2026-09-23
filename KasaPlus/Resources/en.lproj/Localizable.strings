@@ -343,3 +343,26 @@
 "Bu türde kategori yok. Eklemek için dokunun." = "There is no category for this type. Tap to add one.";
 "Gider kategorisi yok. Eklemek için dokunun." = "There is no expense category. Tap to add one.";
 "Kategori bulunamadı. Eklemek için dokunun." = "No category found. Tap to add one.";
+
+/* Hesap silme (Guideline 5.1.1(v)) */
+"Hesabı sil" = "Delete account";
+"Hesap" = "Account";
+"\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz." = "\"Delete account\" permanently removes your account and all of your data. This cannot be undone.";
+"Hesabınızı sildiğinizde, Kasa+ içindeki tüm verileriniz kalıcı olarak silinir. Bu işlem geri alınamaz." = "Deleting your account permanently erases all of your data in Kasa+. This action cannot be undone.";
+"Silinecek veriler" = "Data to be deleted";
+"Bunlara ek olarak hesap bilgileriniz, uygulama tercihleriniz ve kurulu ödeme hatırlatmaları silinir. Kayıtlarınız iCloud ile eşitlendiği için diğer cihazlarınızdan da kaldırılır." = "Your account details, app preferences and scheduled payment reminders are deleted as well. Because your records sync via iCloud, they are removed from your other devices too.";
+"Hesabımı kalıcı olarak sil" = "Delete my account permanently";
+"Hesabınız kalıcı olarak silinsin mi?" = "Permanently delete your account?";
+"Hesabımı sil" = "Delete my account";
+"Bu işlem geri alınamaz. Tüm kayıtlarınız bu cihazdan ve iCloud yedeğinizden silinir." = "This cannot be undone. All of your records are deleted from this device and from your iCloud backup.";
+"Hesabınızı silmek yerine yalnızca çıkış yapmak isterseniz Ayarlar ▸ Profil bölümündeki \"Oturumu kapat\" seçeneğini kullanabilirsiniz; verileriniz korunur." = "If you only want to sign out instead of deleting your account, use \"Sign out\" under Settings ▸ Profile — your data is kept.";
+"Hesabınız silindi" = "Your account has been deleted";
+"Tüm verileriniz kalıcı olarak silindi. Dilediğiniz zaman Apple ile yeniden giriş yaparak baştan başlayabilirsiniz." = "All of your data has been permanently deleted. You can sign in with Apple again at any time to start over.";
+"Dilerseniz iOS Ayarlar ▸ Apple Kimliği ▸ Şifre ve Güvenlik ▸ \"Apple ile Oturum Aç\" listesinden Kasa+'ın erişimini de kaldırabilirsiniz." = "If you wish, you can also remove Kasa+'s access from iOS Settings ▸ Apple Account ▸ Sign-In & Security ▸ \"Sign in with Apple\".";
+"Hesap silinemedi: %@" = "Account could not be deleted: %@";
+
+/* Eksik kalan çeviriler */
+"Etkin" = "Enabled";
+"Gidere eklensin mi?" = "Add as an expense?";
+"Kategoriyi sil" = "Delete category";
+"Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez." = "Your data syncs automatically via iCloud to your other devices signed in with the same Apple Account; no manual step is needed.";

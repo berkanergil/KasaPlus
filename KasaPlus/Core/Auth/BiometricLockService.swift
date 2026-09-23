@@ -59,6 +59,15 @@ final class BiometricLockService {
         return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
     }
 
+    /// Hesap silindiğinde çağrılır: koruyacağı veri kalmadığı için uygulama
+    /// kilidi kapatılır ve kilit ekranı kaldırılır.
+    func resetForAccountDeletion() {
+        isEnabled = false
+        isLocked = false
+        backgroundedAt = nil
+        lastErrorMessage = nil
+    }
+
     // MARK: - Yaşam döngüsü kancaları
 
     func applicationDidLaunch() {

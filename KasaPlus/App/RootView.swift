@@ -37,7 +37,6 @@ struct RootView: View {
             guard newPhase == .active else { return }
             Task {
                 await exchangeRates.refreshIfNeeded()
-                await session?.syncService.syncIfPossible()
             }
         }
     }
@@ -62,7 +61,6 @@ struct RootView: View {
 
         await exchangeRates.refreshIfNeeded()
         await notificationService.refreshAuthorizationStatus()
-        await session?.syncService.syncIfPossible()
         session?.scheduleReminders()
     }
 

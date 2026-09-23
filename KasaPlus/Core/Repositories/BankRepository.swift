@@ -31,11 +31,6 @@ protocol BankRepositoryProtocol: AnyObject {
     func reorder(ids: [UUID]) throws
     func seedDefaultsIfNeeded() throws
     func transactionCount(bankID: UUID) throws -> Int
-
-    // Senkronizasyon
-    func pendingChanges() throws -> [Bank]
-    func markSynced(ids: [UUID], at date: Date) throws
-    func applyRemote(_ dto: BankDTO) throws
 }
 
 @MainActor
@@ -90,8 +85,7 @@ final class SwiftDataBankRepository: BankRepositoryProtocol {
 
     func delete(id: UUID) throws {
         guard let target = try bank(id: id) else { throw RepositoryError.notFound }
-        target.isRemoved = true
-        target.updatedAt = .now
+        context.delete(target)
         try context.save()
     }
 
@@ -118,46 +112,5 @@ final class SwiftDataBankRepository: BankRepositoryProtocol {
             predicate: #Predicate { $0.bankID == target && $0.isRemoved == false }
         )
         return try context.fetchCount(descriptor)
-    }
-
-    // MARK: - Senkronizasyon
-
-    func pendingChanges() throws -> [Bank] {
-        let currentUserID = userID
-        let descriptor = FetchDescriptor<Bank>(predicate: #Predicate { $0.userID == currentUserID })
-        return try context.fetch(descriptor).filter { $0.hasPendingChanges }
-    }
-
-    func markSynced(ids: [UUID], at date: Date) throws {
-        for id in ids {
-            if let target = try bank(id: id) { target.syncedAt = date }
-        }
-        try context.save()
-    }
-
-    func applyRemote(_ dto: BankDTO) throws {
-        if let existing = try bank(id: dto.id) {
-            guard dto.updatedAt > existing.updatedAt else { return }
-            existing.name = dto.name
-            existing.sortOrder = dto.sortOrder
-            existing.isDefault = dto.isDefault
-            existing.updatedAt = dto.updatedAt
-            existing.isRemoved = dto.isDeleted
-            existing.syncedAt = .now
-        } else {
-            let created = Bank(
-                id: dto.id,
-                name: dto.name,
-                sortOrder: dto.sortOrder,
-                isDefault: dto.isDefault,
-                userID: dto.userID,
-                createdAt: dto.createdAt,
-                updatedAt: dto.updatedAt,
-                isRemoved: dto.isDeleted,
-                syncedAt: .now
-            )
-            context.insert(created)
-        }
-        try context.save()
     }
 }

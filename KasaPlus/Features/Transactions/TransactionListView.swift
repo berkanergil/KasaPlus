@@ -213,7 +213,6 @@ struct TransactionListView: View {
         .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
         .refreshable {
             await exchangeRates.refresh()
-            await session.syncService.syncIfPossible()
             viewModel.load()
         }
     }

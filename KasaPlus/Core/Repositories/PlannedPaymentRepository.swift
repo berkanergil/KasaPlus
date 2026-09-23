@@ -115,11 +115,6 @@ protocol PlannedPaymentRepositoryProtocol: AnyObject {
     /// Ödendi olarak işaretler ve karşılık gelen gider işlemini oluşturur.
     @discardableResult func markPaid(id: UUID, on date: Date) throws -> FinanceTransaction?
     func markPending(id: UUID) throws
-
-    // Senkronizasyon
-    func pendingChanges() throws -> [PlannedPayment]
-    func markSynced(ids: [UUID], at date: Date) throws
-    func applyRemote(_ dto: PlannedPaymentDTO) throws
 }
 
 @MainActor
@@ -280,8 +275,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
 
     func delete(id: UUID) throws {
         guard let target = try payment(id: id) else { throw RepositoryError.notFound }
-        target.isRemoved = true
-        target.updatedAt = .now
+        context.delete(target)
         try context.save()
     }
 
@@ -333,8 +327,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             )
             descriptor.fetchLimit = 1
             if let transaction = try context.fetch(descriptor).first {
-                transaction.isRemoved = true
-                transaction.updatedAt = .now
+                context.delete(transaction)
             }
         }
 
@@ -342,75 +335,6 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
         target.paidAt = nil
         target.paidTransactionID = nil
         target.updatedAt = .now
-        try context.save()
-    }
-
-    // MARK: - Senkronizasyon
-
-    func pendingChanges() throws -> [PlannedPayment] {
-        let currentUserID = userID
-        let descriptor = FetchDescriptor<PlannedPayment>(
-            predicate: #Predicate { $0.userID == currentUserID }
-        )
-        return try context.fetch(descriptor).filter { $0.hasPendingChanges }
-    }
-
-    func markSynced(ids: [UUID], at date: Date) throws {
-        for id in ids {
-            if let target = try payment(id: id) { target.syncedAt = date }
-        }
-        try context.save()
-    }
-
-    func applyRemote(_ dto: PlannedPaymentDTO) throws {
-        if let existing = try payment(id: dto.id) {
-            guard dto.updatedAt > existing.updatedAt else { return }
-            existing.title = dto.title
-            existing.amount = dto.amount
-            existing.currencyRaw = dto.currency
-            existing.dueDate = dto.dueDate
-            existing.categoryID = dto.categoryID
-            existing.paymentMethodRaw = dto.paymentMethod
-            existing.bankID = dto.bankID
-            existing.note = dto.note
-            existing.statusRaw = dto.status
-            existing.paidTransactionID = dto.paidTransactionID
-            existing.paidAt = dto.paidAt
-            existing.reminderEnabled = dto.reminderEnabled
-            existing.postponeCount = dto.postponeCount
-            existing.recurrenceGroupID = dto.recurrenceGroupID
-            existing.recurrenceFrequencyRaw = dto.recurrenceFrequency
-            existing.recurrenceEndDate = dto.recurrenceEndDate
-            existing.updatedAt = dto.updatedAt
-            existing.isRemoved = dto.isDeleted
-            existing.syncedAt = .now
-        } else {
-            let created = PlannedPayment(
-                id: dto.id,
-                title: dto.title,
-                amount: dto.amount,
-                currency: Currency.from(rawValue: dto.currency),
-                dueDate: dto.dueDate,
-                categoryID: dto.categoryID,
-                paymentMethod: PaymentMethod.from(rawValue: dto.paymentMethod),
-                bankID: dto.bankID,
-                note: dto.note,
-                status: PlannedPaymentStatus(rawValue: dto.status) ?? .pending,
-                paidTransactionID: dto.paidTransactionID,
-                paidAt: dto.paidAt,
-                reminderEnabled: dto.reminderEnabled,
-                postponeCount: dto.postponeCount,
-                recurrenceGroupID: dto.recurrenceGroupID,
-                recurrenceFrequency: dto.recurrenceFrequency.flatMap(RecurrenceFrequency.init(rawValue:)),
-                recurrenceEndDate: dto.recurrenceEndDate,
-                userID: dto.userID,
-                createdAt: dto.createdAt,
-                updatedAt: dto.updatedAt,
-                isRemoved: dto.isDeleted,
-                syncedAt: .now
-            )
-            context.insert(created)
-        }
         try context.save()
     }
 }

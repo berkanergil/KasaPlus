@@ -5,7 +5,7 @@ import SwiftData
 /// aynı modeli kullanır; `isDefault` yalnızca kaynağını belirtir.
 @Model
 final class Category {
-    @Attribute(.unique) var id: UUID
+    var id: UUID = UUID()
 
     var name: String = ""
     /// SF Symbols adı
@@ -61,10 +61,5 @@ extension Category {
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }
         set { typeRaw = newValue.rawValue }
-    }
-
-    var hasPendingChanges: Bool {
-        guard let syncedAt else { return true }
-        return updatedAt > syncedAt
     }
 }

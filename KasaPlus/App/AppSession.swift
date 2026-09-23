@@ -17,7 +17,6 @@ final class AppSession {
     @ObservationIgnored let categoryRepository: CategoryRepositoryProtocol
     @ObservationIgnored let bankRepository: BankRepositoryProtocol
     @ObservationIgnored let plannedPaymentRepository: PlannedPaymentRepositoryProtocol
-    @ObservationIgnored let syncService: SyncService
     @ObservationIgnored let notificationService: NotificationService
 
     /// Kategoriler ve bankalar az sayıda olduğu için bellekte tutulur.
@@ -30,8 +29,7 @@ final class AppSession {
     init(
         user: AuthenticatedUser,
         modelContext: ModelContext,
-        notificationService: NotificationService,
-        remote: RemoteDataSource = RemoteDataSourceFactory.make()
+        notificationService: NotificationService
     ) {
         self.user = user
         self.notificationService = notificationService
@@ -45,15 +43,6 @@ final class AppSession {
         self.categoryRepository = categoryRepository
         self.bankRepository = bankRepository
         self.plannedPaymentRepository = plannedPaymentRepository
-
-        self.syncService = SyncService(
-            transactionRepository: transactionRepository,
-            categoryRepository: categoryRepository,
-            bankRepository: bankRepository,
-            plannedPaymentRepository: plannedPaymentRepository,
-            remote: remote,
-            userID: user.id
-        )
 
         try? categoryRepository.seedDefaultsIfNeeded()
         try? bankRepository.seedDefaultsIfNeeded()
@@ -227,6 +216,17 @@ final class AppSession {
         Task {
             await notificationService.reschedule(payments: payments, categoryName: lookup)
         }
+    }
+
+    // MARK: - Hesap silme
+
+    /// Hesap silindikten sonra bellekteki önbelleği boşaltır.
+    /// Oturum birkaç yüz milisaniye içinde zaten yıkılır; bu arada açık kalan
+    /// ekranların silinmiş kayıtlara dokunmaması için liste tazelenir.
+    func handleAccountDeleted() {
+        reloadLookups()
+        lastErrorMessage = nil
+        dataVersion &+= 1
     }
 
     // MARK: - Ortak

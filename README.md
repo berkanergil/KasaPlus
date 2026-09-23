@@ -19,9 +19,9 @@ Giriş ekranında, Apple Developer hesabı henüz bağlı değilken denemek içi
 **"Geliştirme modunda devam et"** bağlantısını kullanabilirsiniz
 (bu buton yalnızca Debug derlemelerinde görünür, App Store sürümünde yer almaz).
 
-> Uygulama bu haliyle Firebase olmadan da eksiksiz çalışır: tüm veriler
-> cihazda SwiftData ile saklanır. Firebase eklendiğinde bulut yedekleme
-> otomatik olarak devreye girer (Adım 3).
+> Uygulama bu haliyle tamamen yerel çalışır: tüm veriler cihazda SwiftData
+> ile saklanır. Bir Apple Developer hesabı tanımlayıp iCloud/CloudKit
+> etkinleştirildiğinde (Adım 2) veriler otomatik olarak buluta yedeklenir.
 
 ---
 
@@ -33,7 +33,7 @@ Sign in with Apple, ücretli bir **Apple Developer Program** üyeliği gerektiri
 2. **Signing & Capabilities** sekmesi
 3. **Team**: kendi geliştirici ekibinizi seçin
 4. **Bundle Identifier**: `com.kasaplus.app` yerine size ait benzersiz bir kimlik
-   yazın (örn. `com.eczanem.kasaplus`)
+   yazın (örn. `com.adsoyad.kasaplus`)
 5. **+ Capability** → **Sign in with Apple** ekleyin
 
 Xcode gerekli entitlement dosyasını kendisi oluşturur. Depoda hazır bir örnek de
@@ -45,67 +45,49 @@ hesap tanımlamadan da derleme yapılabilir).
 |---|---|---|
 | Apple Developer hesabı | developer.apple.com | Adım 1 |
 | Benzersiz Bundle ID | Kendiniz belirlersiniz | Adım 1 |
-| `GoogleService-Info.plist` | Firebase Console | Adım 3 |
 
 ---
 
-## 3. Adım 2 — Firebase projesi oluşturma
+## 3. Adım 2 — iCloud / CloudKit (otomatik bulut yedekleme)
 
-1. [Firebase Console](https://console.firebase.google.com) → **Add project**
-   (Spark / ücretsiz plan yeterlidir).
-2. Sol menü → **Build ▸ Authentication** → **Get started** →
-   **Sign-in method** → **Apple** sağlayıcısını etkinleştirin.
-   - Servis kimliği ve anahtar bilgileri Apple Developer hesabınızdan gelir;
-     Firebase ekranındaki yönergeleri izleyin.
-3. Sol menü → **Build ▸ Firestore Database** → **Create database**
-   → **Production mode** → bölge olarak `eur3` veya `europe-west` önerilir.
-4. **Rules** sekmesine bu depodaki [`firestore.rules`](firestore.rules)
-   dosyasının içeriğini yapıştırıp **Publish** deyin.
-   Kurallar, her kullanıcının yalnızca kendi verisine erişmesini sağlar.
-5. **Project settings ▸ General ▸ Your apps ▸ iOS** → uygulamanızı ekleyin
-   (Bundle ID = Adım 1'de belirlediğiniz kimlik) →
-   **GoogleService-Info.plist** dosyasını indirin.
+SwiftData konteyneri (`Core/Persistence/PersistenceController.swift`) zaten
+`cloudKitDatabase: .automatic` ile kurulu; yani CloudKit desteği kodda
+hazırdır ve ek bir satır kod yazmanız gerekmez. Yapmanız gereken yalnızca
+Xcode ve Developer Portal tarafındaki etkinleştirme adımlarıdır:
 
----
+1. Xcode → **TARGETS ▸ KasaPlus** → **Signing & Capabilities** → **+ Capability**
+   → **iCloud** ekleyin → yalnızca **CloudKit** kutucuğunu işaretleyin.
+   Xcode, bundle ID'nize göre bir container oluşturup Developer Portal'a
+   kaydeder (örn. `iCloud.com.adsoyad.kasaplus`).
+2. `KasaPlus.entitlements` dosyasının bu container'a ve (etkinleştirdiyseniz)
+   Sign in with Apple'a ait anahtarları içerdiğini doğrulayın.
+3. Uygulamayı, bir iCloud hesabına giriş yapılmış **gerçek bir cihazda**
+   çalıştırın (simülatörde de mümkündür, Ayarlar ▸ Apple ID ile giriş
+   yapılarak — ama gerçek cihaz senkron gecikmeleri açısından daha güvenilirdir).
+4. [icloud.developer.apple.com/dashboard](https://icloud.developer.apple.com/dashboard)
+   üzerinden container'ınızı seçip **Development** ortamında
+   `CD_FinanceTransaction`, `CD_Category`, `CD_Bank`, `CD_PlannedPayment`
+   record type'larının otomatik oluştuğunu doğrulayın.
+5. App Store'a göndermeden önce aynı ekrandan
+   **Deploy Schema Changes to Production** yapmayı unutmayın.
 
-## 4. Adım 3 — Firebase'i uygulamaya bağlama
-
-1. İndirdiğiniz **`GoogleService-Info.plist`** dosyasını Xcode'da
-   `KasaPlus/Resources/` klasörüne sürükleyin.
-   Açılan pencerede **"Copy items if needed"** işaretli olsun ve
-   **Target: KasaPlus** seçili olsun.
-2. Xcode → **File ▸ Add Package Dependencies…**
-   - URL: `https://github.com/firebase/firebase-ios-sdk`
-   - Dependency Rule: **Up to Next Major Version**
-   - Eklenecek ürünler: **FirebaseAuth** ve **FirebaseFirestore**
-     (diğerlerini seçmeyin — derleme süresi uzar)
-3. **⌘R**. Başka hiçbir kod değişikliği gerekmez.
-
-**Nasıl çalışıyor?** Senkronizasyon katmanı `RemoteDataSource` protokolünün
-arkasına alınmıştır. Firebase SDK yokken `DisabledRemoteDataSource` kullanılır ve
-uygulama tamamen yerel çalışır. SDK eklendiği anda `#if canImport(FirebaseFirestore)`
-koşulu sağlanır ve `FirestoreRemoteDataSource` otomatik devreye girer
-(`Core/Sync/RemoteDataSource.swift`).
-
-Ayarlar ▸ **Bulut Yedekleme** bölümünde durumu ve son yedekleme zamanını
-görebilir, **"Şimdi Yedekle"** ile elle senkronizasyon tetikleyebilirsiniz.
+Bundan sonra senkronizasyon tamamen otomatiktir — bkz. Bölüm 7.
 
 ---
 
-## 5. Mimari
+## 4. Mimari
 
 ```
 KasaPlus/
 ├── App/                      Uygulama girişi ve oturum kabı
-│   ├── KasaPlusApp.swift     @main — Firebase/arka plan görevi kurulumu
+│   ├── KasaPlusApp.swift     @main — uygulama ve oturum kurulumu
 │   ├── RootView.swift        Oturum + uygulama kilidi yönlendirmesi
 │   ├── MainTabView.swift     Sekmeler
-│   └── AppSession.swift      Composition root (repository'ler + sync)
+│   └── AppSession.swift      Composition root (repository'ler)
 ├── Core/
 │   ├── Models/               SwiftData modelleri ve enum'lar
-│   ├── Persistence/          ModelContainer, hazır kategoriler, veri taşıma
+│   ├── Persistence/          ModelContainer (CloudKit'e bağlı), hazır kategoriler, veri taşıma
 │   ├── Repositories/         Repository protokolleri + SwiftData uygulamaları
-│   ├── Sync/                 RemoteDataSource, Firestore, SyncService, BGTask
 │   ├── Auth/                 Sign in with Apple, Keychain, Face ID kilidi
 │   ├── Currency/             Kur servisi (frankfurter.app) + dönüştürücü
 │   ├── Notifications/        Yerel bildirimler, aksiyonlar, yönlendirme
@@ -127,8 +109,7 @@ KasaPlus/
 **Katmanlar (MVVM + Repository):**
 
 ```
-View  →  ViewModel  →  Repository protokolü  →  SwiftData (yerel)
-                                              ↘  RemoteDataSource (Firestore)
+View  →  ViewModel  →  Repository protokolü  →  SwiftData (yerel, CloudKit ile otomatik senkronize)
 ```
 
 - ViewModel'ler SwiftData'yı doğrudan bilmez; yalnızca protokolleri kullanır.
@@ -142,12 +123,11 @@ View  →  ViewModel  →  Repository protokolü  →  SwiftData (yerel)
 |---|---|
 | Çoklu kullanıcıya geçiş | Tüm modellerde `userID` alanı baştan var; repository'ler kullanıcıya göre filtreler. Kimlik değişiminde `OwnershipMigrator` verileri taşır. |
 | Yeni kategori / ödeme yöntemi | `PaymentMethod` ve `Currency` enum'larına case eklemek yeterli; veritabanında `rawValue` saklandığı için göç gerekmez. |
-| Veri kaynağı değişimi | `TransactionRepositoryProtocol` / `CategoryRepositoryProtocol` / `RemoteDataSource` soyutlamaları. |
-| Ek Firebase modülleri | `FirebaseApp.configure()` tek noktada; yeni ürünler SPM'den eklenebilir. |
+| Veri kaynağı değişimi | `TransactionRepositoryProtocol` / `CategoryRepositoryProtocol` / `BankRepositoryProtocol` / `PlannedPaymentRepositoryProtocol` soyutlamaları — ViewModel'ler SwiftData'ya doğrudan bağlı değildir. |
 
 ---
 
-## 6. Planlı Ödemeler ve hatırlatmalar
+## 5. Planlı Ödemeler ve hatırlatmalar
 
 Gelir/gider gibi ayrı bir sekmedir (**Planlı**). Kira, fatura, çek, tedarikçi
 ödemesi gibi ileri tarihli ödemeleri buraya kaydedersiniz.
@@ -179,7 +159,7 @@ Ayarlar'da uyarı gösterilir.
 
 ---
 
-## 7. Ödeme yöntemleri ve bankalar
+## 6. Ödeme yöntemleri ve bankalar
 
 Ödeme yöntemleri: **Nakit, Kredi Kartı, Banka Kartı, Banka Transferi, Çek.**
 
@@ -200,24 +180,29 @@ bankaya göre filtreleme yapılabilir.
 
 ---
 
-## 8. Senkronizasyon nasıl çalışıyor?
+## 7. Senkronizasyon nasıl çalışıyor?
 
-1. **Yerel önce.** Her kayıt önce SwiftData'ya yazılır; UI anında güncellenir.
-2. **Çekme.** `lastSyncDate`'ten sonra değişen uzak kayıtlar çekilir ve yerele
-   uygulanır. Çakışmada `updatedAt` değeri büyük olan kazanır (last-write-wins).
-3. **Gönderme.** `syncedAt < updatedAt` olan yerel kayıtlar Firestore'a yazılır
-   (500'lük batch sınırı gözetilerek 400'lük parçalar hâlinde).
-4. **Silme.** Silinen kayıtlar hemen yok edilmez; `isRemoved = true` mezar taşı
-   olarak işaretlenip buluta bildirilir, 30 gün sonra yerelden temizlenir.
+Kasa+ kendi senkron mantığını yazmaz — SwiftData'nın **CloudKit** entegrasyonu
+üzerine kurulur:
 
-**Ne zaman tetiklenir?**
-- Uygulama açılışında ve arka plandan öne gelişte
-- `BGTaskScheduler` ile arka planda (kimlik: `com.kasaplus.sync`, en erken 4 saatte bir)
-- Ayarlar ▸ "Şimdi Yedekle" ile elle
+1. Her kayıt önce yerel SwiftData deposuna yazılır; arayüz anında güncellenir
+   (offline-first).
+2. Adım 2'deki iCloud/CloudKit yeteneği etkinleştirildiğinde, SwiftData
+   değişiklikleri arka planda otomatik olarak kullanıcının **private
+   CloudKit veritabanına** gönderir ve oradan çeker.
+3. Aynı Apple hesabıyla (aynı iCloud hesabı) oturum açılmış başka bir cihaza
+   uygulama kurulduğunda veriler otomatik olarak iner — elle bir "yedekle"
+   veya "geri yükle" işlemi gerekmez.
+4. Çakışma çözümü ve zamanlama tamamen Apple'ın CloudKit/SwiftData
+   altyapısı tarafından yönetilir; uygulama tarafında ayrı bir kuyruk,
+   mezar taşı (tombstone) veya arka plan görevi yoktur.
+
+Ayarlar ▸ **Bulut Yedekleme** bölümü yalnızca bilgilendirme amaçlıdır;
+etkileşimli bir buton içermez.
 
 ---
 
-## 9. Çoklu para birimi
+## 8. Çoklu para birimi
 
 - Her işlem kendi para birimini taşır (TRY / USD / EUR / GBP).
 - İşlem listesinde kayıtlar **orijinal** para birimiyle gösterilir; altında
@@ -232,21 +217,41 @@ Ana para birimini **Ayarlar ▸ Para Birimi** bölümünden değiştirebilirsini
 
 ---
 
-## 10. Güvenlik
+## 9. Güvenlik
 
 - Oturum bilgileri (userID, Apple kimliği, ad, e-posta) **Keychain**'de saklanır
   (`kSecAttrAccessibleAfterFirstUnlock`), UserDefaults'ta değil.
 - Uygulama kilidi: **Face ID / Touch ID**, başarısızlıkta **cihaz parolası**
   fallback'i (`LAPolicy.deviceOwnerAuthentication`). Arka planda 15 saniyeden
   uzun kalınırsa yeniden kilitlenir.
-- Firestore'da her kullanıcı yalnızca `users/{kendi uid}` altını okuyup yazabilir
-  (bkz. `firestore.rules`).
-- `GoogleService-Info.plist` `.gitignore` içindedir; anahtarlarınızı depoya
-  göndermeyin.
+- Bulut yedeği, kullanıcının kendi iCloud hesabına ait **private CloudKit
+  veritabanında** tutulur; yalnızca aynı Apple hesabıyla oturum açılmış
+  cihazlar erişebilir, üçüncü bir sunucu veya servis devrede değildir.
+
+### Hesap silme (App Store Review Guideline 5.1.1(v))
+
+Hesap oluşturmayı destekleyen uygulamalar, hesabın uygulama içinden kalıcı
+olarak silinebilmesine de izin vermek zorundadır. Kasa+'ta bu akış
+**Ayarlar ▸ Profil ▸ Hesabı sil** altındadır:
+
+1. Silinecek kayıtların sayısı (işlem, planlı ödeme, kategori, banka) gösterilir.
+2. Kullanıcı onayladıktan sonra `AccountDeletionService.deleteUserData(...)`
+   kullanıcıya ait tüm SwiftData kayıtlarını tek tek siler (toplu silme yerine —
+   CloudKit aynalaması yalnızca nesne bazlı silmeleri buluta taşır), bildirim
+   hatırlatmalarını iptal eder, uygulama kilidini kapatır ve tercihleri
+   varsayılana döndürür.
+3. "Hesabınız silindi" onayı gösterilir; kullanıcı kapattığında
+   `finalizeSignOut(...)` Keychain'deki oturumu siler ve uygulama giriş ekranına
+   döner.
+
+Uygulamanın sunucusu olmadığı için Apple'ın oturum belirtecini geçersiz kılan
+sunucu tarafı `revoke` uç noktası kullanılmaz; silme ekranında kullanıcıya, iOS
+Ayarlar ▸ Apple Kimliği ▸ Şifre ve Güvenlik ▸ "Apple ile Oturum Aç" listesinden
+uygulamanın erişimini kaldırabileceği bir kısayol sunulur.
 
 ---
 
-## 11. Kabul kriterleri durumu
+## 10. Kabul kriterleri durumu
 
 | # | Kriter | Durum |
 |---|---|---|
@@ -258,7 +263,7 @@ Ana para birimini **Ayarlar ▸ Para Birimi** bölümünden değiştirebilirsini
 | 6 | Kategori dağılım grafiği (donut) | ✅ |
 | 7 | Haftalık / aylık / yıllık trend + dönem karşılaştırma | ✅ |
 | 8 | Offline-first tam fonksiyon | ✅ |
-| 9 | Periyodik otomatik + manuel Firebase yedekleme | ✅ (Adım 3 sonrası aktif) |
+| 9 | Otomatik iCloud (CloudKit) yedekleme | ✅ (Adım 2 sonrası aktif) |
 | 10 | Dark Mode | ✅ (sistem/aydınlık/karanlık seçimi) |
 | 11 | iPhone'da native, HIG uyumlu görünüm | ✅ |
 | 12 | Çoklu para birimi + kur çevrimi | ✅ |
@@ -270,17 +275,18 @@ Ana para birimini **Ayarlar ▸ Para Birimi** bölümünden değiştirebilirsini
 
 ---
 
-## 12. Kapsam dışı (MVP'de yok)
+## 11. Kapsam dışı (MVP'de yok)
 
 Fatura fotoğrafı & OCR, **yinelenen (recurring) planlı ödemeler**, bütçe
 hedefleri, Excel/PDF dışa aktarma, çoklu kullanıcı paylaşımı, Android, web paneli. Mimari bunların hiçbirine
-kapalı değildir — bkz. Bölüm 5 "Genişletilebilirlik".
+kapalı değildir — bkz. Bölüm 4 "Genişletilebilirlik".
 
 ---
 
-## 13. Gereksinimler
+## 12. Gereksinimler
 
 - Xcode 16+
 - iOS 17.0+ (SwiftData, Swift Charts, `@Observable`)
 - Yalnızca iPhone (portre)
 - Swift 5 dil modu
+- (Opsiyonel, bulut yedekleme için) Apple Developer Program üyeliği

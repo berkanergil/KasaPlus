@@ -7,8 +7,8 @@ import SwiftData
 /// Bu sayede ileride enum'a yeni case eklendiğinde şema göçü (migration) gerekmez.
 @Model
 final class FinanceTransaction {
-    /// Kararlı kimlik — Firestore doküman kimliği olarak da kullanılır.
-    @Attribute(.unique) var id: UUID
+    /// Kararlı kimlik (UUID).
+    var id: UUID = UUID()
 
     var amount: Double = 0.0
     var date: Date = Date.now
@@ -117,9 +117,4 @@ extension FinanceTransaction {
 
     /// Bakiye hesabı için işaretli tutar (orijinal para biriminde).
     var signedAmount: Double { amount * type.signMultiplier }
-
-    var hasPendingChanges: Bool {
-        guard let syncedAt else { return true }
-        return updatedAt > syncedAt
-    }
 }

@@ -120,6 +120,15 @@ final class AppSettings {
         ) ?? .system
     }
 
+    /// Hesap silindiğinde çağrılır: kullanıcıya ait tercihler varsayılana döner.
+    /// Uygulama dili kasıtlı olarak korunur — kişisel veri değil, arayüz tercihidir
+    /// ve silme sonrası açılan giriş ekranının beklenmedik bir dile geçmesini önler.
+    func resetForAccountDeletion() {
+        mainCurrency = .TRY
+        defaultEntryCurrency = .TRY
+        appearance = .system
+    }
+
     private enum Keys {
         static let mainCurrency = "settings.mainCurrency"
         static let defaultEntryCurrency = "settings.defaultEntryCurrency"

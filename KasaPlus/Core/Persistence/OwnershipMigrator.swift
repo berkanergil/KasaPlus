@@ -1,9 +1,9 @@
 import Foundation
 import SwiftData
 
-/// Kullanıcı kimliği değiştiğinde (örneğin Firebase sonradan devreye alındığında,
-/// yerel Apple kimliği yerine Firebase UID kullanılmaya başlandığında) mevcut
-/// yerel kayıtların sahibini günceller. Böylece kullanıcı verisi kaybolmuş görünmez.
+/// Kullanıcı kimliği değiştiğinde (örneğin hesap geçişi/migrasyon durumunda)
+/// mevcut yerel kayıtların sahibini günceller. Böylece kullanıcı verisi
+/// kaybolmuş görünmez.
 enum OwnershipMigrator {
 
     @MainActor

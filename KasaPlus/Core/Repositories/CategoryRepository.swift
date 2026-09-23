@@ -50,11 +50,6 @@ protocol CategoryRepositoryProtocol: AnyObject {
     func reorder(ids: [UUID]) throws
     func seedDefaultsIfNeeded() throws
     func transactionCount(categoryID: UUID) throws -> Int
-
-    // Senkronizasyon
-    func pendingChanges() throws -> [Category]
-    func markSynced(ids: [UUID], at date: Date) throws
-    func applyRemote(_ dto: CategoryDTO) throws
 }
 
 @MainActor
@@ -119,8 +114,7 @@ final class SwiftDataCategoryRepository: CategoryRepositoryProtocol {
 
     func delete(id: UUID) throws {
         guard let target = try category(id: id) else { throw RepositoryError.notFound }
-        target.isRemoved = true
-        target.updatedAt = .now
+        context.delete(target)
         try context.save()
     }
 
@@ -146,54 +140,5 @@ final class SwiftDataCategoryRepository: CategoryRepositoryProtocol {
             predicate: #Predicate { $0.categoryID == categoryID && $0.isRemoved == false }
         )
         return try context.fetchCount(descriptor)
-    }
-
-    // MARK: - Senkronizasyon
-
-    func pendingChanges() throws -> [Category] {
-        let currentUserID = userID
-        let descriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.userID == currentUserID })
-        return try context.fetch(descriptor).filter { $0.hasPendingChanges }
-    }
-
-    func markSynced(ids: [UUID], at date: Date) throws {
-        for id in ids {
-            if let category = try category(id: id) {
-                category.syncedAt = date
-            }
-        }
-        try context.save()
-    }
-
-    func applyRemote(_ dto: CategoryDTO) throws {
-        if let existing = try category(id: dto.id) {
-            guard dto.updatedAt > existing.updatedAt else { return }
-            existing.name = dto.name
-            existing.iconName = dto.iconName
-            existing.colorHex = dto.colorHex
-            existing.typeRaw = dto.type
-            existing.isDefault = dto.isDefault
-            existing.sortOrder = dto.sortOrder
-            existing.updatedAt = dto.updatedAt
-            existing.isRemoved = dto.isDeleted
-            existing.syncedAt = .now
-        } else {
-            let created = Category(
-                id: dto.id,
-                name: dto.name,
-                iconName: dto.iconName,
-                colorHex: dto.colorHex,
-                type: TransactionType(rawValue: dto.type) ?? .expense,
-                isDefault: dto.isDefault,
-                sortOrder: dto.sortOrder,
-                userID: dto.userID,
-                createdAt: dto.createdAt,
-                updatedAt: dto.updatedAt,
-                isRemoved: dto.isDeleted,
-                syncedAt: .now
-            )
-            context.insert(created)
-        }
-        try context.save()
     }
 }

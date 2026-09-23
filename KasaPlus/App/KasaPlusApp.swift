@@ -37,11 +37,6 @@ struct KasaPlusApp: App {
             OwnershipMigrator.reassign(from: oldID, to: newID, context: container.mainContext)
         }
         _authService = State(initialValue: auth)
-
-        // 5) Arka plan senkronizasyon görevini kaydet (uygulama başlar başlamaz yapılmalı)
-        BackgroundSyncScheduler.register { [container] in
-            await BackgroundSyncRunner.run(container: container)
-        }
     }
 
     var body: some Scene {
@@ -66,7 +61,7 @@ struct KasaPlusApp: App {
             case .inactive:
                 lockService.applicationWillResignActive()
             case .background:
-                BackgroundSyncScheduler.schedule()
+                break
             @unknown default:
                 break
             }

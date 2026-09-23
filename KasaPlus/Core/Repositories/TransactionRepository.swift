@@ -158,12 +158,6 @@ protocol TransactionRepositoryProtocol: AnyObject {
     @discardableResult func save(_ draft: TransactionDraft) throws -> FinanceTransaction
     func delete(id: UUID) throws
     func earliestTransactionDate() throws -> Date?
-
-    // Senkronizasyon
-    func pendingChanges() throws -> [FinanceTransaction]
-    func markSynced(ids: [UUID], at date: Date) throws
-    func applyRemote(_ dto: TransactionDTO) throws
-    func purgeSyncedTombstones(olderThan date: Date) throws
 }
 
 // MARK: - SwiftData implementasyonu
@@ -180,7 +174,7 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
 
     func fetch(_ filter: TransactionFilter) throws -> [FinanceTransaction] {
         // Tarih aralığı sorguya, diğer kriterler bellekte uygulanır:
-        // kayıt sayısı bir eczane için küçüktür ve #Predicate'in sınırlarına takılmayız.
+        // günlük kullanımda kayıt sayısı küçüktür ve #Predicate'in sınırlarına takılmayız.
         let currentUserID = userID
         var descriptor: FetchDescriptor<FinanceTransaction>
 
@@ -357,12 +351,9 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         }
     }
 
-    /// Yumuşak silme: kayıt mezar taşı olarak işaretlenir ki silme işlemi
-    /// buluta ve diğer cihazlara da yansıyabilsin.
     func delete(id: UUID) throws {
         guard let item = try transaction(id: id) else { throw RepositoryError.notFound }
-        item.isRemoved = true
-        item.updatedAt = .now
+        context.delete(item)
         try context.save()
     }
 
@@ -374,81 +365,5 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         )
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first?.date
-    }
-
-    // MARK: - Senkronizasyon
-
-    func pendingChanges() throws -> [FinanceTransaction] {
-        let currentUserID = userID
-        let descriptor = FetchDescriptor<FinanceTransaction>(
-            predicate: #Predicate { $0.userID == currentUserID }
-        )
-        return try context.fetch(descriptor).filter { $0.hasPendingChanges }
-    }
-
-    func markSynced(ids: [UUID], at date: Date) throws {
-        for id in ids {
-            if let item = try transaction(id: id) {
-                item.syncedAt = date
-            }
-        }
-        try context.save()
-    }
-
-    /// Uzak taraftan gelen kaydı yerele uygular. Çakışmada `updatedAt` büyük olan kazanır.
-    func applyRemote(_ dto: TransactionDTO) throws {
-        if let existing = try transaction(id: dto.id) {
-            guard dto.updatedAt > existing.updatedAt else { return }
-            existing.amount = dto.amount
-            existing.date = dto.date
-            existing.typeRaw = dto.type
-            existing.currencyRaw = dto.currency
-            existing.paymentMethodRaw = dto.paymentMethod
-            existing.categoryID = dto.categoryID
-            existing.bankID = dto.bankID
-            existing.note = dto.note
-            existing.recurrenceGroupID = dto.recurrenceGroupID
-            existing.recurrenceFrequencyRaw = dto.recurrenceFrequency
-            existing.recurrenceEndDate = dto.recurrenceEndDate
-            existing.updatedAt = dto.updatedAt
-            existing.isRemoved = dto.isDeleted
-            existing.syncedAt = .now
-        } else {
-            let item = FinanceTransaction(
-                id: dto.id,
-                amount: dto.amount,
-                date: dto.date,
-                type: TransactionType(rawValue: dto.type) ?? .expense,
-                currency: Currency.from(rawValue: dto.currency),
-                paymentMethod: PaymentMethod.from(rawValue: dto.paymentMethod),
-                categoryID: dto.categoryID,
-                bankID: dto.bankID,
-                note: dto.note,
-                recurrenceGroupID: dto.recurrenceGroupID,
-                recurrenceFrequency: dto.recurrenceFrequency.flatMap(RecurrenceFrequency.init(rawValue:)),
-                recurrenceEndDate: dto.recurrenceEndDate,
-                userID: dto.userID,
-                createdAt: dto.createdAt,
-                updatedAt: dto.updatedAt,
-                isRemoved: dto.isDeleted,
-                syncedAt: .now
-            )
-            context.insert(item)
-        }
-        try context.save()
-    }
-
-    /// Buluta gönderilmiş eski mezar taşlarını yerelden temizler.
-    func purgeSyncedTombstones(olderThan date: Date) throws {
-        let currentUserID = userID
-        let descriptor = FetchDescriptor<FinanceTransaction>(
-            predicate: #Predicate { $0.userID == currentUserID && $0.isRemoved == true }
-        )
-        let stale = try context.fetch(descriptor).filter { item in
-            guard let syncedAt = item.syncedAt else { return false }
-            return syncedAt < date && item.updatedAt <= syncedAt
-        }
-        for item in stale { context.delete(item) }
-        if !stale.isEmpty { try context.save() }
     }
 }

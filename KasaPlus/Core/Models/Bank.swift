@@ -6,7 +6,7 @@ import SwiftData
 /// sırasını düzenleyebilir ve silebilir.
 @Model
 final class Bank {
-    @Attribute(.unique) var id: UUID
+    var id: UUID = UUID()
 
     var name: String = ""
     /// Listelerdeki sıra (kullanıcı sürükleyerek değiştirebilir)
@@ -46,10 +46,6 @@ final class Bank {
 }
 
 extension Bank {
-    var hasPendingChanges: Bool {
-        guard let syncedAt else { return true }
-        return updatedAt > syncedAt
-    }
 
     /// Liste ve rozetlerde kullanılan iki harfli kısaltma (örn. "Ziraat Bankası" → "ZB").
     var initials: String {

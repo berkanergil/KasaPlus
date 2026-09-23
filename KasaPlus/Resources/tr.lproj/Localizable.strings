@@ -347,3 +347,26 @@
 "Bu türde kategori yok. Eklemek için dokunun." = "Bu türde kategori yok. Eklemek için dokunun.";
 "Gider kategorisi yok. Eklemek için dokunun." = "Gider kategorisi yok. Eklemek için dokunun.";
 "Kategori bulunamadı. Eklemek için dokunun." = "Kategori bulunamadı. Eklemek için dokunun.";
+
+/* Hesap silme (Guideline 5.1.1(v)) */
+"Hesabı sil" = "Hesabı sil";
+"Hesap" = "Hesap";
+"\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz." = "\"Hesabı sil\" hesabınızı ve tüm verilerinizi kalıcı olarak kaldırır; bu işlem geri alınamaz.";
+"Hesabınızı sildiğinizde, Kasa+ içindeki tüm verileriniz kalıcı olarak silinir. Bu işlem geri alınamaz." = "Hesabınızı sildiğinizde, Kasa+ içindeki tüm verileriniz kalıcı olarak silinir. Bu işlem geri alınamaz.";
+"Silinecek veriler" = "Silinecek veriler";
+"Bunlara ek olarak hesap bilgileriniz, uygulama tercihleriniz ve kurulu ödeme hatırlatmaları silinir. Kayıtlarınız iCloud ile eşitlendiği için diğer cihazlarınızdan da kaldırılır." = "Bunlara ek olarak hesap bilgileriniz, uygulama tercihleriniz ve kurulu ödeme hatırlatmaları silinir. Kayıtlarınız iCloud ile eşitlendiği için diğer cihazlarınızdan da kaldırılır.";
+"Hesabımı kalıcı olarak sil" = "Hesabımı kalıcı olarak sil";
+"Hesabınız kalıcı olarak silinsin mi?" = "Hesabınız kalıcı olarak silinsin mi?";
+"Hesabımı sil" = "Hesabımı sil";
+"Bu işlem geri alınamaz. Tüm kayıtlarınız bu cihazdan ve iCloud yedeğinizden silinir." = "Bu işlem geri alınamaz. Tüm kayıtlarınız bu cihazdan ve iCloud yedeğinizden silinir.";
+"Hesabınızı silmek yerine yalnızca çıkış yapmak isterseniz Ayarlar ▸ Profil bölümündeki \"Oturumu kapat\" seçeneğini kullanabilirsiniz; verileriniz korunur." = "Hesabınızı silmek yerine yalnızca çıkış yapmak isterseniz Ayarlar ▸ Profil bölümündeki \"Oturumu kapat\" seçeneğini kullanabilirsiniz; verileriniz korunur.";
+"Hesabınız silindi" = "Hesabınız silindi";
+"Tüm verileriniz kalıcı olarak silindi. Dilediğiniz zaman Apple ile yeniden giriş yaparak baştan başlayabilirsiniz." = "Tüm verileriniz kalıcı olarak silindi. Dilediğiniz zaman Apple ile yeniden giriş yaparak baştan başlayabilirsiniz.";
+"Dilerseniz iOS Ayarlar ▸ Apple Kimliği ▸ Şifre ve Güvenlik ▸ \"Apple ile Oturum Aç\" listesinden Kasa+'ın erişimini de kaldırabilirsiniz." = "Dilerseniz iOS Ayarlar ▸ Apple Kimliği ▸ Şifre ve Güvenlik ▸ \"Apple ile Oturum Aç\" listesinden Kasa+'ın erişimini de kaldırabilirsiniz.";
+"Hesap silinemedi: %@" = "Hesap silinemedi: %@";
+
+/* Eksik kalan çeviriler */
+"Etkin" = "Etkin";
+"Gidere eklensin mi?" = "Gidere eklensin mi?";
+"Kategoriyi sil" = "Kategoriyi sil";
+"Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez." = "Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez.";

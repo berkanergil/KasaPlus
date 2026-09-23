@@ -7,7 +7,7 @@ import Observation
 /// Oturum açmış kullanıcı.
 struct AuthenticatedUser: Equatable, Sendable {
     /// Uygulama genelinde kayıtların sahibi olarak kullanılan kimlik.
-    /// Firebase etkinse Firebase UID, değilse Apple'ın kararlı kullanıcı kimliğidir.
+    /// Apple'ın (Sign in with Apple) kararlı kullanıcı kimliğidir.
     let id: String
     let appleUserID: String
     var displayName: String?
@@ -34,6 +34,8 @@ protocol AuthServiceProtocol: AnyObject {
     func restoreSession() async
     func signIn(with authorization: ASAuthorization) async throws
     func signOut()
+    /// Hesabı ve saklanan tüm oturum bilgilerini kalıcı olarak siler.
+    func deleteAccount()
     /// Sign in with Apple isteğine eklenecek nonce'ı hazırlar ve hash'ini döner.
     func prepareNonce() -> String
 }
@@ -50,7 +52,7 @@ final class AppleAuthService: AuthServiceProtocol {
 
     @ObservationIgnored private let keychain: KeychainStore
     @ObservationIgnored private var currentNonce: String?
-    /// Kullanıcı kimliği değiştiğinde (örn. Firebase sonradan eklendiğinde)
+    /// Kullanıcı kimliği değiştiğinde (örn. hesap geçişi durumunda)
     /// yerel kayıtların sahibini güncellemek için çağrılır.
     @ObservationIgnored var onUserIDMigration: (@MainActor (String, String) -> Void)?
 
@@ -105,7 +107,7 @@ final class AppleAuthService: AuthServiceProtocol {
         let name = Self.formattedName(credential.fullName) ?? keychain.get(KeychainStore.Key.displayName)
         let email = credential.email ?? keychain.get(KeychainStore.Key.email)
 
-        // Kimlik değiştiyse (ör. Firebase sonradan eklendi) yerel kayıtları taşı.
+        // Kimlik değiştiyse (ör. hesap geçişi) yerel kayıtları taşı.
         if let previousID = keychain.get(KeychainStore.Key.userID), previousID != resolvedID {
             onUserIDMigration?(previousID, resolvedID)
         }
@@ -131,6 +133,22 @@ final class AppleAuthService: AuthServiceProtocol {
         keychain.remove(KeychainStore.Key.email)
 
         currentUser = nil
+    }
+
+    /// Hesabı kalıcı olarak siler (App Store Review Guideline 5.1.1(v)).
+    ///
+    /// Oturum kapatmadan farkı: saklanan kimlik bilgilerinin tamamı — bir sonraki
+    /// girişte geri yüklenen ad/e-posta dahil — Keychain'den kaldırılır, böylece
+    /// geride hesaba dair hiçbir iz kalmaz. Kullanıcı verisinin silinmesi
+    /// `AccountDeletionService` tarafından bu çağrıdan hemen önce yapılır.
+    ///
+    /// Not: Kasa+ sunucusuz çalıştığı için Apple'ın oturum belirtecini geçersiz
+    /// kılan REST uç noktası (sunucu tarafı `revoke` çağrısı) kullanılamaz;
+    /// kullanıcı isterse Ayarlar ▸ Apple Kimliği ▸ Şifre ve Güvenlik ▸
+    /// "Apple ile Oturum Aç" listesinden uygulamanın erişimini kaldırabilir.
+    func deleteAccount() {
+        currentNonce = nil
+        signOut()
     }
 
     #if DEBUG
@@ -161,7 +179,7 @@ final class AppleAuthService: AuthServiceProtocol {
         return name.isEmpty ? nil : name
     }
 
-    /// Firebase'in Apple girişinde talep ettiği tekrar kullanılamaz rastgele değer.
+    /// Apple girişinde (Sign in with Apple) talep edilen tekrar kullanılamaz rastgele değer (nonce).
     private static func randomNonceString(length: Int = 32) -> String {
         let charset = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
         var result = ""

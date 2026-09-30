@@ -72,7 +72,11 @@ struct SummaryPage: View {
         Button {
             addType = type
         } label: {
-            Label(LocalizedStringKey(type.isIncome ? "Gelir" : "Gider"), systemImage: "plus")
+            Label {
+                type.isIncome ? Text("Gelir") : Text("Gider")
+            } icon: {
+                Image(systemName: "plus")
+            }
                 .font(.footnote.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -80,6 +84,6 @@ struct SummaryPage: View {
         }
         .tint(type.isIncome ? WatchTheme.income : WatchTheme.expense)
         .buttonStyle(.borderedProminent)
-        .accessibilityLabel(Text(LocalizedStringKey(type.isIncome ? "Gelir ekle" : "Gider ekle")))
+        .accessibilityLabel(type.isIncome ? Text("Gelir ekle") : Text("Gider ekle"))
     }
 }

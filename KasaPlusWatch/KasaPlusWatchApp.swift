@@ -49,7 +49,13 @@ private struct ConnectPhoneView: View {
                 Image(systemName: "iphone.gen3")
                     .font(.system(size: 34))
                     .foregroundStyle(WatchTheme.accent)
-                Text(LocalizedStringKey(isSignedOut ? "iPhone'da giriş yapın" : "iPhone'da Kasa+'yı açın"))
+                Group {
+                    if isSignedOut {
+                        Text("iPhone'da giriş yapın")
+                    } else {
+                        Text("iPhone'da Kasa+'yı açın")
+                    }
+                }
                     .font(.headline)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

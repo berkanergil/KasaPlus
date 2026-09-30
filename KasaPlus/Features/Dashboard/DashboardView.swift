@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 import Charts
 
 struct DashboardView: View {
@@ -133,6 +134,9 @@ struct DashboardView: View {
                 QuickAddButton(type: .income) { onQuickAdd(.income) }
                 QuickAddButton(type: .expense) { onQuickAdd(.expense) }
             }
+
+            TipView(FirstEntryTip())
+            TipView(SiriTip())
         } leading: {
             // Dönem seçici
             CardContainer {

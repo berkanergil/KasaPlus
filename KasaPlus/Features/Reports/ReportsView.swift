@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 import Charts
 
 struct ReportsView: View {
@@ -42,6 +43,10 @@ struct ReportsView: View {
             }
             .onChange(of: viewModel.period) { _, _ in viewModel.load() }
             .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
+
+            if viewModel.hasData {
+                TipView(ReportsTip())
+            }
 
             if !viewModel.hasData {
                 CardContainer {

@@ -31,6 +31,9 @@ struct KasaPlusApp: App {
         //    ("Ödedim" butonu uygulama kapalıyken de çalışmalı.)
         NotificationContainer.shared = container
 
+        // Uygulama içi ipuçları
+        KasaTips.configure()
+
         // 4) Kimlik doğrulama servisi + kimlik değişiminde veri taşıma
         let auth = AppleAuthService()
         auth.onUserIDMigration = { oldID, newID in

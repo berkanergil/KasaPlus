@@ -401,3 +401,15 @@
 "Ne zaman ödenecek?" = "When is it due?";
 "${dueDate} tarihinde ${paymentTitle} için ${amount} ödeme ekle" = "Add ${amount} payment for ${paymentTitle} on ${dueDate}";
 "%@ için %@ tutarında ödeme %@ tarihine eklendi." = "Added a %2$@ payment for %1$@ on %3$@.";
+
+/* Uygulama içi ipuçları */
+"İlk kaydını ekle" = "Add your first entry";
+"Gelir ya da Gider'e dokun, tutarı ve kategoriyi seç — iki dokunuşta biter." = "Tap Income or Expense, pick the amount and category — done in two taps.";
+"Siri ile daha da hızlı" = "Even faster with Siri";
+"\"Kasaya gider ekle\" ya da \"Kasaya market gideri ekle\" de; uygulamayı açmadan kaydet." = "Say \"Add an expense in Kasa+\" to log it without opening the app.";
+"Faturalarını unutma" = "Never miss a bill";
+"Kira, kredi kartı, aidat… Buraya ekle; vadeden önce hatırlatalım, bildirimden \"Ödedim\" diyerek gidere çevir." = "Rent, credit card, dues… Add them here; we'll remind you before they're due, and you can mark them paid right from the notification.";
+"Dönemleri karşılaştır" = "Compare periods";
+"Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Pick a week, month or year, use the arrows to go back, and see how it compares.";
+"Kasa+ saatinde de var" = "Kasa+ is on your wrist, too";
+"Apple Watch'tan kayıt ekle; bakiyeni görmek için kadranına Kasa+ komplikasyonunu ekle." = "Add entries from Apple Watch, and add the Kasa+ complication to your watch face to see your balance.";

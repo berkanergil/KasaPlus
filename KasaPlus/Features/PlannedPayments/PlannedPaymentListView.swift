@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 
 struct PlannedPaymentListView: View {
 
@@ -100,6 +101,10 @@ struct PlannedPaymentListView: View {
         @Bindable var viewModel = viewModel
 
         List {
+            TipView(PlannedPaymentsTip())
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {

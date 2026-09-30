@@ -405,3 +405,15 @@
 "Ne zaman ödenecek?" = "Ne zaman ödenecek?";
 "${dueDate} tarihinde ${paymentTitle} için ${amount} ödeme ekle" = "${dueDate} tarihinde ${paymentTitle} için ${amount} ödeme ekle";
 "%@ için %@ tutarında ödeme %@ tarihine eklendi." = "%@ için %@ tutarında ödeme %@ tarihine eklendi.";
+
+/* Uygulama içi ipuçları */
+"İlk kaydını ekle" = "İlk kaydını ekle";
+"Gelir ya da Gider'e dokun, tutarı ve kategoriyi seç — iki dokunuşta biter." = "Gelir ya da Gider'e dokun, tutarı ve kategoriyi seç — iki dokunuşta biter.";
+"Siri ile daha da hızlı" = "Siri ile daha da hızlı";
+"\"Kasaya gider ekle\" ya da \"Kasaya market gideri ekle\" de; uygulamayı açmadan kaydet." = "\"Kasaya gider ekle\" ya da \"Kasaya market gideri ekle\" de; uygulamayı açmadan kaydet.";
+"Faturalarını unutma" = "Faturalarını unutma";
+"Kira, kredi kartı, aidat… Buraya ekle; vadeden önce hatırlatalım, bildirimden \"Ödedim\" diyerek gidere çevir." = "Kira, kredi kartı, aidat… Buraya ekle; vadeden önce hatırlatalım, bildirimden \"Ödedim\" diyerek gidere çevir.";
+"Dönemleri karşılaştır" = "Dönemleri karşılaştır";
+"Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.";
+"Kasa+ saatinde de var" = "Kasa+ saatinde de var";
+"Apple Watch'tan kayıt ekle; bakiyeni görmek için kadranına Kasa+ komplikasyonunu ekle." = "Apple Watch'tan kayıt ekle; bakiyeni görmek için kadranına Kasa+ komplikasyonunu ekle.";

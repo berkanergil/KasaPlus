@@ -50,6 +50,11 @@ final class AppSession {
         try? bankRepository.seedDefaultsIfNeeded()
         reloadLookups()
 
+        // Güncelleyen kullanıcıların zaten kaydı var; "ilk kaydını ekle" ipucu gösterilmez.
+        if (try? transactionRepository.earliestTransactionDate()) != nil {
+            FirstEntryTip.hasAddedEntry = true
+        }
+
         // Bildirimden gelen "Ödedim" aksiyonu veriyi değiştirdiğinde ekranlar tazelensin.
         NotificationRouter.shared.onDataChanged = { [weak self] in
             self?.dataVersion &+= 1
@@ -97,7 +102,11 @@ final class AppSession {
 
     @discardableResult
     func saveTransaction(_ draft: TransactionDraft) -> Bool {
-        perform { try transactionRepository.save(draft) }
+        let saved = perform { try transactionRepository.save(draft) }
+        if saved, draft.id == nil {
+            KasaTips.transactionAdded()
+        }
+        return saved
     }
 
     @discardableResult

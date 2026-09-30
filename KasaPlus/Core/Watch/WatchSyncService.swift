@@ -260,7 +260,11 @@ extension WatchSyncService: WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
-        Task { @MainActor in self.pushSnapshot() }
+        let isPaired = activationState == .activated && session.isPaired
+        Task { @MainActor in
+            WatchTip.isWatchPaired = isPaired
+            self.pushSnapshot()
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -271,7 +275,11 @@ extension WatchSyncService: WCSessionDelegate {
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in self.pushSnapshot() }
+        let isPaired = session.isPaired
+        Task { @MainActor in
+            WatchTip.isWatchPaired = isPaired
+            self.pushSnapshot()
+        }
     }
 
     nonisolated func session(

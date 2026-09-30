@@ -1,4 +1,5 @@
 import SwiftUI
+import TipKit
 import UIKit
 
 struct SettingsView: View {
@@ -17,6 +18,9 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 profileSection
+                TipView(WatchTip())
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 securitySection
                 notificationSection
                 managementSection

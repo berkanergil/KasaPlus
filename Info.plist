@@ -20,6 +20,27 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Kasaya</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>kasaya</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Kasa Artıya</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>kasa artıya</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Kasa Plusa</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>kasa plasa</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

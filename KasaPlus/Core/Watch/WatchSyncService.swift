@@ -2,6 +2,11 @@ import Foundation
 import UIKit
 import WatchConnectivity
 
+/// Bu süreçte bir Siri/Kestirmeler eylemi başladı mı? Eylemler `init` içinde işaretler.
+enum IntentActivity {
+    nonisolated(unsafe) static var hasStarted = false
+}
+
 /// iPhone tarafı: Apple Watch'a özet gönderir, Watch'tan gelen komutları işler.
 ///
 /// Watch veritabanına doğrudan erişmez; tüm yazmalar burada, oturum açmış
@@ -28,40 +33,44 @@ final class WatchSyncService: NSObject {
     }
 
     private var isActivated = false
-    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-    /// Uygulama açılışında çağrılır (arka plan açılışları dahil); birden çok çağrı güvenlidir.
+    /// Uygulama açılışında çağrılır; birden çok çağrı güvenlidir.
     ///
-    /// WatchConnectivity, Watch'la paylaştığı kuyruk dosyalarını dosya koordinasyonuyla
-    /// izler. Uygulama arka planda (Watch mesajı, Siri/Kestirmeler eylemi) başlatılıp
-    /// askıya alınırken Watch yeni veri yazarsa sistem kilidi tutan süreci sonlandırır.
-    /// Siri kullanıcıdan tutar beklerken bu, eylemin yarıda kalması demektir. Bu yüzden
-    /// arka plan açılışlarında sistemin izin verdiği süre boyunca (≈30 sn) bir arka plan
-    /// görevi tutulur; uygulama öne gelince görev hemen bırakılır.
+    /// WatchConnectivity etkinken uygulama askıya alınırsa sistem, bağlantının tuttuğu
+    /// dosya kilidi yüzünden süreci sonlandırır. Siri/Kestirmeler eylemi kullanıcıdan
+    /// değer beklerken uygulama askıya alındığı için bu, eylemin yarıda kalması demektir.
+    ///
+    /// Bu yüzden arka plan açılışlarında etkinleştirme kısa bir süre ertelenir: bu arada
+    /// bir eylem başladıysa (`IntentActivity`) bağlantı bu açılışta kurulmaz; başlamadıysa
+    /// (ör. uygulamayı Watch uyandırdıysa) kurulur ve Watch'tan gelen içerik işlenir.
+    /// Ön plan açılışlarında hemen kurulur.
     func activate() {
         guard !isActivated, WCSession.isSupported() else { return }
-        isActivated = true
 
-        if UIApplication.shared.applicationState == .background {
-            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "WatchSyncBackgroundLaunch") { [weak self] in
-                self?.endBackgroundTask()
-            }
+        guard UIApplication.shared.applicationState == .background else {
+            performActivation()
+            return
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, !self.isActivated else { return }
+            if IntentActivity.hasStarted, UIApplication.shared.applicationState != .active {
+                return // Uygulama öne gelince `applicationDidBecomeActive` kurar.
+            }
+            self.performActivation()
+        }
+    }
 
+    /// Uygulama öne geldiğinde çağrılır.
+    func applicationDidBecomeActive() {
+        activate()
+    }
+
+    private func performActivation() {
+        guard !isActivated else { return }
+        isActivated = true
         let wcSession = WCSession.default
         wcSession.delegate = self
         wcSession.activate()
-    }
-
-    /// Uygulama öne geldiğinde çağrılır; arka plan görevine artık gerek yoktur.
-    func applicationDidBecomeActive() {
-        endBackgroundTask()
-    }
-
-    private func endBackgroundTask() {
-        guard backgroundTask != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(backgroundTask)
-        backgroundTask = .invalid
     }
 
     /// Oturum açıldığında/kapandığında çağrılır. `nil` oturum kapalı demektir.

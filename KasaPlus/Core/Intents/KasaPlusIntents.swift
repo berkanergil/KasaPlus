@@ -149,6 +149,11 @@ struct IncomeCategoryQuery: EntityStringQuery {
 // MARK: - Gider / gelir ekle
 
 struct AddExpenseIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
     static var title: LocalizedStringResource = "Gider Ekle"
     static var description = IntentDescription("Kasa+'ya yeni bir gider kaydı ekler.")
 
@@ -170,6 +175,11 @@ struct AddExpenseIntent: AppIntent {
 }
 
 struct AddIncomeIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
     static var title: LocalizedStringResource = "Gelir Ekle"
     static var description = IntentDescription("Kasa+'ya yeni bir gelir kaydı ekler.")
 
@@ -222,9 +232,81 @@ private enum TransactionIntentWriter {
     }
 }
 
+// MARK: - İleri (planlı) ödeme ekle
+
+struct AddPlannedPaymentIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
+    static var title: LocalizedStringResource = "İleri Ödeme Ekle"
+    static var description = IntentDescription("Kasa+'ya ileri tarihli planlı bir ödeme ekler; vadesinde hatırlatılır.")
+
+    @Parameter(title: "Başlık", requestValueDialog: IntentDialog("Ödemenin adı ne?"))
+    var paymentTitle: String
+
+    @Parameter(title: "Tutar", requestValueDialog: IntentDialog("Ne kadar?"))
+    var amount: Double
+
+    @Parameter(title: "Tarih", kind: .date, requestValueDialog: IntentDialog("Ne zaman ödenecek?"))
+    var dueDate: Date
+
+    @Parameter(title: "Kategori", requestValueDialog: IntentDialog("Hangi kategori?"))
+    var expenseCategory: ExpenseCategoryEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$dueDate) tarihinde \(\.$paymentTitle) için \(\.$amount) ödeme ekle") {
+            \.$expenseCategory
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard amount > 0 else { throw KasaIntentError.invalidAmount }
+        let title = paymentTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw KasaIntentError.saveFailed }
+
+        let context = try IntentDataAccess.context()
+        let currency = AppSettings().defaultEntryCurrency
+        let calendar = Calendar.turkish
+        // Hatırlatmalar sabah gelsin diye vade saati 09:00'a çekilir.
+        let due = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) ?? dueDate
+
+        var draft = PlannedPaymentDraft.empty(currency: currency)
+        draft.title = title
+        draft.amount = amount
+        draft.dueDate = due
+        draft.categoryID = expenseCategory.categoryID
+        draft.paymentMethod = .bankTransfer
+        draft.reminderEnabled = true
+
+        let repository = SwiftDataPlannedPaymentRepository(context: context.modelContext, userID: context.userID)
+        do {
+            _ = try repository.save(draft)
+        } catch {
+            throw KasaIntentError.saveFailed
+        }
+        IntentDataAccess.notifyDataChanged()
+
+        let text = L10n.format(
+            "%@ için %@ tutarında ödeme %@ tarihine eklendi.",
+            title,
+            Formatters.money(amount, currency: currency),
+            due.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
+        )
+        return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
 // MARK: - Bu ayın özeti
 
 struct MonthlySummaryIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
     static var title: LocalizedStringResource = "Bu Ayın Özeti"
     static var description = IntentDescription("Bu ayın gelirini, giderini ve net bakiyesini söyler.")
 
@@ -256,6 +338,11 @@ struct MonthlySummaryIntent: AppIntent {
 // MARK: - Yaklaşan ödemeler
 
 struct UpcomingPaymentsIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
     static var title: LocalizedStringResource = "Yaklaşan Ödemeler"
     static var description = IntentDescription("Önümüzdeki 30 gün içindeki planlı ödemeleri söyler.")
 
@@ -290,14 +377,17 @@ struct UpcomingPaymentsIntent: AppIntent {
 // MARK: - Siri ifadeleri
 
 struct KasaPlusShortcuts: AppShortcutsProvider {
+    // "Kasa+" adındaki "+" sesli okunamaz. Info.plist'teki `INAlternativeAppNames`
+    // (en fazla 3: "Kasaya", "Kasa Artıya", "Kasa Plusa") `applicationName` yerine
+    // geçer. Türkçe ek isme göre değiştiği için isimler ekli yazılır, ifadelerde ek
+    // yoktur: "Kasaya gider ekle" = "Kasaya" + "gider ekle".
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddExpenseIntent(),
             phrases: [
-                "\(.applicationName)'ya gider ekle",
                 "\(.applicationName) gider ekle",
-                "\(.applicationName)'ya \(\.$expenseCategory) gideri ekle",
                 "\(.applicationName) \(\.$expenseCategory) gideri ekle",
+                "\(.applicationName) harcama ekle",
             ],
             shortTitle: "Gider Ekle",
             systemImageName: "minus.circle.fill"
@@ -305,20 +395,30 @@ struct KasaPlusShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddIncomeIntent(),
             phrases: [
-                "\(.applicationName)'ya gelir ekle",
                 "\(.applicationName) gelir ekle",
-                "\(.applicationName)'ya \(\.$incomeCategory) geliri ekle",
                 "\(.applicationName) \(\.$incomeCategory) geliri ekle",
             ],
             shortTitle: "Gelir Ekle",
             systemImageName: "plus.circle.fill"
         )
         AppShortcut(
+            intent: AddPlannedPaymentIntent(),
+            phrases: [
+                "\(.applicationName) ileri ödeme ekle",
+                "\(.applicationName) planlı ödeme ekle",
+                "\(.applicationName) ileri tarihli ödeme ekle",
+            ],
+            shortTitle: "İleri Ödeme Ekle",
+            systemImageName: "calendar.badge.plus"
+        )
+        AppShortcut(
             intent: MonthlySummaryIntent(),
             phrases: [
-                "\(.applicationName)'da bu ay ne kadar harcadım",
+                "\(.applicationName) bu ay ne kadar harcadım",
                 "\(.applicationName) bu ayın özeti",
                 "\(.applicationName) bakiyem ne",
+                "\(.applicationName) bakiyemi sor",
+                "\(.applicationName) bu ayın özetini sor",
             ],
             shortTitle: "Bu Ayın Özeti",
             systemImageName: "chart.bar.fill"
@@ -326,8 +426,9 @@ struct KasaPlusShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: UpcomingPaymentsIntent(),
             phrases: [
-                "\(.applicationName)'da yaklaşan ödemeler",
+                "\(.applicationName) yaklaşan ödemeler",
                 "\(.applicationName) yaklaşan ödemelerim",
+                "\(.applicationName) yaklaşan ödemelerimi sor",
             ],
             shortTitle: "Yaklaşan Ödemeler",
             systemImageName: "calendar.badge.clock"

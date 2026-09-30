@@ -391,3 +391,13 @@
 "%@, %@, %@" = "%1$@, %2$@, %3$@";
 "%lld yaklaşan ödeme var." = "You have %lld upcoming payments.";
 "Ve %lld ödeme daha." = "And %lld more.";
+
+/* Siri: ileri ödeme */
+"İleri Ödeme Ekle" = "Add Planned Payment";
+"Kasa+'ya ileri tarihli planlı bir ödeme ekler; vadesinde hatırlatılır." = "Adds a future planned payment to Kasa+ and reminds you when it's due.";
+"Başlık" = "Title";
+"Ödemenin adı ne?" = "What's the payment called?";
+"Tarih" = "Date";
+"Ne zaman ödenecek?" = "When is it due?";
+"${dueDate} tarihinde ${paymentTitle} için ${amount} ödeme ekle" = "Add ${amount} payment for ${paymentTitle} on ${dueDate}";
+"%@ için %@ tutarında ödeme %@ tarihine eklendi." = "Added a %2$@ payment for %1$@ on %3$@.";

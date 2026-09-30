@@ -1,14 +1,17 @@
-/* Siri ifadeleri. Her ifade ${applicationName} içermelidir. */
-"${applicationName}'ya gider ekle" = "${applicationName}'ya gider ekle";
+/* Siri ifadeleri. ${applicationName}: "Kasa+" veya Info.plist INAlternativeAppNames (Kasaya, Kasa Artıya, Kasa Plusa). */
 "${applicationName} gider ekle" = "${applicationName} gider ekle";
-"${applicationName}'ya ${expenseCategory} gideri ekle" = "${applicationName}'ya ${expenseCategory} gideri ekle";
 "${applicationName} ${expenseCategory} gideri ekle" = "${applicationName} ${expenseCategory} gideri ekle";
-"${applicationName}'ya gelir ekle" = "${applicationName}'ya gelir ekle";
+"${applicationName} harcama ekle" = "${applicationName} harcama ekle";
 "${applicationName} gelir ekle" = "${applicationName} gelir ekle";
-"${applicationName}'ya ${incomeCategory} geliri ekle" = "${applicationName}'ya ${incomeCategory} geliri ekle";
 "${applicationName} ${incomeCategory} geliri ekle" = "${applicationName} ${incomeCategory} geliri ekle";
-"${applicationName}'da bu ay ne kadar harcadım" = "${applicationName}'da bu ay ne kadar harcadım";
+"${applicationName} ileri ödeme ekle" = "${applicationName} ileri ödeme ekle";
+"${applicationName} planlı ödeme ekle" = "${applicationName} planlı ödeme ekle";
+"${applicationName} ileri tarihli ödeme ekle" = "${applicationName} ileri tarihli ödeme ekle";
+"${applicationName} bu ay ne kadar harcadım" = "${applicationName} bu ay ne kadar harcadım";
 "${applicationName} bu ayın özeti" = "${applicationName} bu ayın özeti";
 "${applicationName} bakiyem ne" = "${applicationName} bakiyem ne";
-"${applicationName}'da yaklaşan ödemeler" = "${applicationName}'da yaklaşan ödemeler";
+"${applicationName} yaklaşan ödemeler" = "${applicationName} yaklaşan ödemeler";
 "${applicationName} yaklaşan ödemelerim" = "${applicationName} yaklaşan ödemelerim";
+"${applicationName} bakiyemi sor" = "${applicationName} bakiyemi sor";
+"${applicationName} bu ayın özetini sor" = "${applicationName} bu ayın özetini sor";
+"${applicationName} yaklaşan ödemelerimi sor" = "${applicationName} yaklaşan ödemelerimi sor";

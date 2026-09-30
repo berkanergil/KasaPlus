@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Observation
 import AppIntents
+import UIKit
 
 /// Oturum açmış kullanıcıya bağlı bağımlılık kabı (composition root).
 ///
@@ -61,8 +62,12 @@ final class AppSession {
     func reloadLookups() {
         categories = (try? categoryRepository.fetchAll()) ?? []
         banks = (try? bankRepository.fetchAll()) ?? []
-        // Siri'nin "market gideri ekle" gibi ifadelerde tanıdığı kategori listesi
-        KasaPlusShortcuts.updateAppShortcutParameters()
+        // Siri'nin "market gideri ekle" gibi ifadelerde tanıdığı kategori listesi.
+        // Güncelleme eylem nesneleri oluşturur; arka planda (Watch uyandırması) yapılırsa
+        // Watch bağlantısı gereksiz yere ertelenir, bu yüzden yalnızca ön planda yapılır.
+        if UIApplication.shared.applicationState != .background {
+            KasaPlusShortcuts.updateAppShortcutParameters()
+        }
     }
 
     func categories(for type: TransactionType) -> [Category] {

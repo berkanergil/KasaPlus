@@ -1,14 +1,17 @@
-/* Siri ifadeleri. Her ifade ${applicationName} içermelidir. */
-"${applicationName}'ya gider ekle" = "Add an expense in ${applicationName}";
-"${applicationName} gider ekle" = "Log an expense in ${applicationName}";
-"${applicationName}'ya ${expenseCategory} gideri ekle" = "Add a ${expenseCategory} expense in ${applicationName}";
-"${applicationName} ${expenseCategory} gideri ekle" = "Log a ${expenseCategory} expense in ${applicationName}";
-"${applicationName}'ya gelir ekle" = "Add income in ${applicationName}";
-"${applicationName} gelir ekle" = "Log income in ${applicationName}";
-"${applicationName}'ya ${incomeCategory} geliri ekle" = "Add ${incomeCategory} income in ${applicationName}";
-"${applicationName} ${incomeCategory} geliri ekle" = "Log ${incomeCategory} income in ${applicationName}";
-"${applicationName}'da bu ay ne kadar harcadım" = "How much did I spend this month in ${applicationName}";
+/* Siri ifadeleri. ${applicationName}: "Kasa+" veya Info.plist INAlternativeAppNames (Kasaya, Kasa Artıya, Kasa Plusa). */
+"${applicationName} gider ekle" = "Add an expense in ${applicationName}";
+"${applicationName} ${expenseCategory} gideri ekle" = "Add a ${expenseCategory} expense in ${applicationName}";
+"${applicationName} harcama ekle" = "Log spending in ${applicationName}";
+"${applicationName} gelir ekle" = "Add income in ${applicationName}";
+"${applicationName} ${incomeCategory} geliri ekle" = "Add ${incomeCategory} income in ${applicationName}";
+"${applicationName} ileri ödeme ekle" = "Add a planned payment in ${applicationName}";
+"${applicationName} planlı ödeme ekle" = "Schedule a payment in ${applicationName}";
+"${applicationName} ileri tarihli ödeme ekle" = "Add a future payment in ${applicationName}";
+"${applicationName} bu ay ne kadar harcadım" = "How much did I spend this month in ${applicationName}";
 "${applicationName} bu ayın özeti" = "${applicationName} monthly summary";
 "${applicationName} bakiyem ne" = "What's my balance in ${applicationName}";
-"${applicationName}'da yaklaşan ödemeler" = "Upcoming payments in ${applicationName}";
+"${applicationName} yaklaşan ödemeler" = "Upcoming payments in ${applicationName}";
 "${applicationName} yaklaşan ödemelerim" = "Show my upcoming payments in ${applicationName}";
+"${applicationName} bakiyemi sor" = "Ask ${applicationName} for my balance";
+"${applicationName} bu ayın özetini sor" = "Ask ${applicationName} for this month's summary";
+"${applicationName} yaklaşan ödemelerimi sor" = "Ask ${applicationName} for my upcoming payments";

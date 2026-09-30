@@ -93,15 +93,23 @@ private struct ReadableListWidth: ViewModifier {
     @State private var containerWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content
-            .contentMargins(.horizontal, max((containerWidth - maxWidth) / 2, 0), for: .scrollContent)
-            .background {
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { containerWidth = proxy.size.width }
-                        .onChange(of: proxy.size.width) { _, width in containerWidth = width }
-                }
+        let margin = (containerWidth - maxWidth) / 2
+        // Dar ekranda sıfır bile olsa kenar boşluğu vermek, gruplu listenin kendi
+        // iç boşluğunu ezer; bu yüzden yalnızca gerçekten gerektiğinde uygulanır.
+        Group {
+            if margin > 0 {
+                content.contentMargins(.horizontal, margin, for: .scrollContent)
+            } else {
+                content
             }
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { containerWidth = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, width in containerWidth = width }
+            }
+        }
     }
 }
 

@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "tr",
   "strings": {
-    "%@ · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "%lld gün gecikti": {
       "localizations": {
         "en": {
@@ -61,12 +51,12 @@
         }
       }
     },
-    "Bu ayın neti ve sıradaki ödeme.": {
+    "Bu ayın net bakiyesi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This month's net and your next payment."
+            "value": "This month's net balance."
           }
         }
       }
@@ -92,6 +82,7 @@
       }
     },
     "Gelir ekle": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -112,6 +103,7 @@
       }
     },
     "Gider ekle": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -147,46 +139,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "M"
-          }
-        }
-      }
-    },
-    "NET": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NET"
-          }
-        }
-      }
-    },
-    "NET %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NET %@"
-          }
-        }
-      }
-    },
-    "Net %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Net %@"
-          }
-        }
-      }
-    },
-    "Net · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Net · %@"
           }
         }
       }
@@ -282,6 +234,7 @@
       }
     },
     "iPhone'da giriş yapın": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {

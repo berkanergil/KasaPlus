@@ -9,6 +9,18 @@ enum AppTheme {
 
     static let cardCornerRadius: CGFloat = 16
     static let cardPadding: CGFloat = 16
+
+    /// Uygulama ikonuyla aynı marka renkleri: Apple Wallet şerit renkleri ve
+    /// ikonun siyah/grafit zemini. Giriş ekranı ve profil avatarı bunları kullanır.
+    enum Brand {
+        static let blue = Color(red: 0.18, green: 0.61, blue: 1.0)
+        static let yellow = Color(red: 1.0, green: 0.82, blue: 0.25)
+        static let green = Color(red: 0.20, green: 0.83, blue: 0.37)
+        static let orange = Color(red: 1.0, green: 0.62, blue: 0.18)
+        static let red = Color(red: 1.0, green: 0.35, blue: 0.31)
+        /// İkon zemini gibi grafit → siyah geçiş.
+        static let graphite = [Color(red: 0.28, green: 0.28, blue: 0.30), Color(red: 0.07, green: 0.07, blue: 0.08)]
+    }
 }
 
 /// Kullanıcının seçtiği görünüm tercihi.

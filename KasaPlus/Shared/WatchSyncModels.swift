@@ -41,19 +41,13 @@ struct WatchSnapshot: Codable, Equatable, Sendable {
     )
 }
 
-/// Komplikasyonda görünen kısım. Komplikasyon güncellemeleri günlük bütçeyle
-/// sınırlı olduğu için yalnızca bu değer değiştiğinde yenileme yapılır.
+/// Komplikasyonda görünen kısım: yalnızca net bakiye. Komplikasyon güncellemeleri
+/// günlük bütçeyle sınırlı olduğu için yalnızca bu değer değiştiğinde yenileme yapılır.
 struct ComplicationContent: Equatable, Sendable {
     var net: Double
-    var currencyCode: String
-    var periodTitle: String
-    var nextPayment: WatchPlannedPayment?
 
     init(_ snapshot: WatchSnapshot) {
         net = snapshot.isSignedIn ? snapshot.net : 0
-        currencyCode = snapshot.currencyCode
-        periodTitle = snapshot.periodTitle
-        nextPayment = snapshot.upcoming.min { $0.dueDate < $1.dueDate }
     }
 }
 

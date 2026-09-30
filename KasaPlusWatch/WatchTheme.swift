@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// iPhone uygulamasıyla aynı renkler (Assets'teki IncomeColor/ExpenseColor'ın koyu tema değerleri;
-/// Watch her zaman koyu arka plan kullanır).
+/// iPhone uygulamasıyla aynı renkler (Assets'teki IncomeColor/ExpenseColor/AccentColor'ın koyu
+/// tema değerleri; Watch her zaman koyu arka plan kullanır). Vurgu rengi ikondaki Wallet mavisidir.
 enum WatchTheme {
     static let income = Color(red: 0.243, green: 0.769, blue: 0.478)
     static let expense = Color(red: 0.937, green: 0.353, blue: 0.373)
-    static let accent = Color(red: 0.196, green: 0.592, blue: 0.898)
+    static let accent = Color(red: 0.180, green: 0.608, blue: 1.0)
 }
 
 extension Color {

@@ -106,25 +106,17 @@ private struct LaunchPlaceholderView: View {
     }
 }
 
-/// Uygulama logosu — giriş ve kilit ekranlarında kullanılır.
+/// Uygulama logosu (uygulama ikonuyla aynı kasa görseli) — giriş, açılış ve kilit
+/// ekranlarında kullanılır. Köşeler iOS ikon oranında yuvarlatılır.
 struct AppLogoMark: View {
     var size: CGFloat = 64
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [AppTheme.income, AppTheme.accent],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            Image(systemName: "plus.forwardslash.minus")
-                .font(.system(size: size * 0.42, weight: .bold))
-                .foregroundStyle(.white)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image("AppLogo")
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

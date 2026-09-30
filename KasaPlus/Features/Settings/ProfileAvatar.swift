@@ -10,15 +10,16 @@ struct ProfileAvatar: View {
 
     var body: some View {
         ZStack {
+            // Uygulama ikonuyla uyumlu grafit zemin
             LinearGradient(
-                colors: [AppTheme.income, AppTheme.accent],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                colors: AppTheme.Brand.graphite,
+                startPoint: .top,
+                endPoint: .bottom
             )
             if let initials {
                 Text(initials)
                     .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LinearGradient(colors: [.white, Color(white: 0.78)], startPoint: .top, endPoint: .bottom))
             } else {
                 Image(systemName: "person.fill")
                     .font(.system(size: size * 0.42, weight: .semibold))
@@ -27,6 +28,8 @@ struct ProfileAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        // İkondaki metal kenar gibi ince gümüş çerçeve; koyu temada zeminden ayrışır.
+        .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: max(1, size / 46)))
         .accessibilityHidden(true)
     }
 

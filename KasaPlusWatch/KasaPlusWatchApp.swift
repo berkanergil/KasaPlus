@@ -43,19 +43,25 @@ private struct ConnectPhoneView: View {
     let isSignedOut: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "iphone.gen3")
-                .font(.system(size: 34))
-                .foregroundStyle(WatchTheme.accent)
-            Text(LocalizedStringKey(isSignedOut ? "iPhone'da giriş yapın" : "iPhone'da Kasa+'yı açın"))
-                .font(.headline)
-                .multilineTextAlignment(.center)
-            Text("Verileriniz iPhone'dan eşitlenir.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        // Küçük saatlerde (40/41 mm) metin sığmayabilir; kaydırılabilir olsun.
+        ScrollView {
+            VStack(spacing: 10) {
+                Image(systemName: "iphone.gen3")
+                    .font(.system(size: 34))
+                    .foregroundStyle(WatchTheme.accent)
+                Text(LocalizedStringKey(isSignedOut ? "iPhone'da giriş yapın" : "iPhone'da Kasa+'yı açın"))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Verileriniz iPhone'dan eşitlenir.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
         }
-        .padding()
         .navigationTitle("Kasa+")
     }
 }

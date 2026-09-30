@@ -85,7 +85,8 @@ struct ComplicationView: View {
         }
     }
 
-    // Tüm görünümlerde yalnızca işaretli net bakiye yazar: "+50", "−250".
+    // Tüm görünümlerde işaretli net bakiye yazar: "+50", "−250". Yer olan
+    // görünümlerde (dikdörtgen, satır içi) yanında ana para biriminin simgesi durur.
 
     private var circular: some View {
         ZStack {
@@ -96,11 +97,18 @@ struct ComplicationView: View {
         }
     }
 
-    // Dikdörtgen (Akıllı Yığın): büyük bakiye, başka hiçbir şey.
+    // Dikdörtgen (Akıllı Yığın): büyük bakiye ve yanında küçük, soluk para birimi simgesi.
     private var rectangular: some View {
-        balanceText(compact: false)
-            .font(.system(size: 44, weight: .bold, design: .rounded))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            balanceText(compact: false)
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+            if let symbol {
+                Text(symbol)
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private var corner: some View {
@@ -109,7 +117,14 @@ struct ComplicationView: View {
     }
 
     private var inline: some View {
-        Text(balanceString(compact: false))
+        Text([balanceString(compact: false), symbol].compactMap { $0 }.joined(separator: " "))
+    }
+
+    /// Ana para biriminin simgesi (₺, $, €, £); veri yoksa gösterilmez.
+    private var symbol: String? {
+        guard let code = entry.content?.currencyCode else { return nil }
+        let value = CompactAmount.symbol(for: code)
+        return value.isEmpty ? code : value
     }
 
     // MARK: - Bakiye

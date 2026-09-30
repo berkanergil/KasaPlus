@@ -63,7 +63,19 @@ struct RootView: View {
     private func bootstrap() async {
         lockService.applicationDidLaunch()
         await authService.restoreSession()
+        #if DEBUG
+        if ScreenshotSeeder.isRequested {
+            authService.signInForScreenshots()
+        } else if ScreenshotSeeder.isSignInRequested {
+            authService.signOut()
+        }
+        #endif
         rebuildSession(for: authService.currentUser)
+        #if DEBUG
+        if ScreenshotSeeder.isRequested, let session {
+            ScreenshotSeeder.seed(session: session, context: modelContext)
+        }
+        #endif
         isRestoringSession = false
 
         await exchangeRates.refreshIfNeeded()

@@ -82,7 +82,6 @@
       }
     },
     "Gelir ekle" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -103,7 +102,6 @@
       }
     },
     "Gider ekle" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -124,7 +122,6 @@
       }
     },
     "iPhone'da giriş yapın" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

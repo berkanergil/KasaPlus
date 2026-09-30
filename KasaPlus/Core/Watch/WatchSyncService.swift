@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WatchConnectivity
 
 /// iPhone tarafı: Apple Watch'a özet gönderir, Watch'tan gelen komutları işler.
@@ -26,12 +27,41 @@ final class WatchSyncService: NSObject {
         super.init()
     }
 
-    /// Uygulama açılışında bir kez çağrılır.
+    private var isActivated = false
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+
+    /// Uygulama açılışında çağrılır (arka plan açılışları dahil); birden çok çağrı güvenlidir.
+    ///
+    /// WatchConnectivity, Watch'la paylaştığı kuyruk dosyalarını dosya koordinasyonuyla
+    /// izler. Uygulama arka planda (Watch mesajı, Siri/Kestirmeler eylemi) başlatılıp
+    /// askıya alınırken Watch yeni veri yazarsa sistem kilidi tutan süreci sonlandırır.
+    /// Siri kullanıcıdan tutar beklerken bu, eylemin yarıda kalması demektir. Bu yüzden
+    /// arka plan açılışlarında sistemin izin verdiği süre boyunca (≈30 sn) bir arka plan
+    /// görevi tutulur; uygulama öne gelince görev hemen bırakılır.
     func activate() {
-        guard WCSession.isSupported() else { return }
+        guard !isActivated, WCSession.isSupported() else { return }
+        isActivated = true
+
+        if UIApplication.shared.applicationState == .background {
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "WatchSyncBackgroundLaunch") { [weak self] in
+                self?.endBackgroundTask()
+            }
+        }
+
         let wcSession = WCSession.default
         wcSession.delegate = self
         wcSession.activate()
+    }
+
+    /// Uygulama öne geldiğinde çağrılır; arka plan görevine artık gerek yoktur.
+    func applicationDidBecomeActive() {
+        endBackgroundTask()
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     /// Oturum açıldığında/kapandığında çağrılır. `nil` oturum kapalı demektir.

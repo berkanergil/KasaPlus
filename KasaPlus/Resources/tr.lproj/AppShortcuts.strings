@@ -1,0 +1,14 @@
+/* Siri ifadeleri. Her ifade ${applicationName} içermelidir. */
+"${applicationName}'ya gider ekle" = "${applicationName}'ya gider ekle";
+"${applicationName} gider ekle" = "${applicationName} gider ekle";
+"${applicationName}'ya ${expenseCategory} gideri ekle" = "${applicationName}'ya ${expenseCategory} gideri ekle";
+"${applicationName} ${expenseCategory} gideri ekle" = "${applicationName} ${expenseCategory} gideri ekle";
+"${applicationName}'ya gelir ekle" = "${applicationName}'ya gelir ekle";
+"${applicationName} gelir ekle" = "${applicationName} gelir ekle";
+"${applicationName}'ya ${incomeCategory} geliri ekle" = "${applicationName}'ya ${incomeCategory} geliri ekle";
+"${applicationName} ${incomeCategory} geliri ekle" = "${applicationName} ${incomeCategory} geliri ekle";
+"${applicationName}'da bu ay ne kadar harcadım" = "${applicationName}'da bu ay ne kadar harcadım";
+"${applicationName} bu ayın özeti" = "${applicationName} bu ayın özeti";
+"${applicationName} bakiyem ne" = "${applicationName} bakiyem ne";
+"${applicationName}'da yaklaşan ödemeler" = "${applicationName}'da yaklaşan ödemeler";
+"${applicationName} yaklaşan ödemelerim" = "${applicationName} yaklaşan ödemelerim";

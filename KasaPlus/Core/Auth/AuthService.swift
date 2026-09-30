@@ -167,6 +167,17 @@ final class AppleAuthService: AuthServiceProtocol {
             email: nil
         )
     }
+
+    /// App Store ekran görüntüleri için örnek kullanıcı (bkz. `ScreenshotSeeder`).
+    func signInForScreenshots() {
+        let id = "screenshot-user"
+        let name = "Deniz Yılmaz"
+        keychain.set(id, for: KeychainStore.Key.userID)
+        keychain.set(id, for: KeychainStore.Key.appleUserID)
+        keychain.set(name, for: KeychainStore.Key.displayName)
+        keychain.set("deniz@example.com", for: KeychainStore.Key.email)
+        currentUser = AuthenticatedUser(id: id, appleUserID: id, displayName: name, email: "deniz@example.com")
+    }
     #endif
 
     // MARK: - Yardımcılar

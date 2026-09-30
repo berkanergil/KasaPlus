@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories([PlannedPaymentNotifications.category])
+
+        // Watch mesajları uygulamayı arka planda uyandırabilir; bağlantı her
+        // açılışta kurulmalı (bkz. `WatchSyncService.activate`).
+        WatchSyncService.shared.activate()
         return true
     }
 

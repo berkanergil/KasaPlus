@@ -105,11 +105,13 @@ struct SignInView: View {
             .disabled(isWorking)
 
             #if DEBUG
-            Button("Geliştirme modunda devam et") {
-                authService.signInForDevelopment()
+            if !ScreenshotSeeder.isSignInRequested {
+                Button("Geliştirme modunda devam et") {
+                    authService.signInForDevelopment()
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
             #endif
 
             if let errorMessage {

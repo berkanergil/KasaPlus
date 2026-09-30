@@ -91,6 +91,9 @@
 		F3F06D0695A52D123D59A1B1 /* PostponeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647E27F0276F89B4BAC40FC7 /* PostponeSheet.swift */; };
 		F48F8180D857E6A928714E79 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F94FF57155609364DE0D2E45 /* AuthService.swift */; };
 		F75C5727878BC6A61E0FB7CD /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C58C2947FFDCA190004C9E /* TransactionRowView.swift */; };
+		0BA7C0E00000000000000002 /* ScreenshotSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA7C0E00000000000000001 /* ScreenshotSeeder.swift */; };
+		0BA7C0E10000000000000002 /* KasaPlusIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA7C0E10000000000000001 /* KasaPlusIntents.swift */; };
+		0BA7C0E10000000000000007 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0BA7C0E10000000000000004 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -226,6 +229,10 @@
 		F8E04DAB6590B1BBD6101141 /* PlannedPaymentListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentListView.swift; sourceTree = "<group>"; };
 		F94FF57155609364DE0D2E45 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		F95A48C79086ACE11A1BECB9 /* TransactionListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionListView.swift; sourceTree = "<group>"; };
+		0BA7C0E00000000000000001 /* ScreenshotSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotSeeder.swift; sourceTree = "<group>"; };
+		0BA7C0E10000000000000001 /* KasaPlusIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KasaPlusIntents.swift; sourceTree = "<group>"; };
+		0BA7C0E10000000000000005 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		0BA7C0E10000000000000006 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -299,6 +306,7 @@
 		109A0CACE2E59E422A5DC33B /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				0BA7C0E10000000000000004 /* AppShortcuts.strings */,
 				25C03D298EB0E3F902A51B74 /* Assets.xcassets */,
 				0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */,
 				B1A0C0DE0000000000000A02 /* InfoPlist.strings */,
@@ -388,6 +396,7 @@
 		5A8B8469BB534082855EFA99 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				0BA7C0E10000000000000003 /* Intents */,
 				0BA7C0DE0000000000000019 /* Watch */,
 				1C6EAF529087A07F910B975B /* Auth */,
 				4538795BABB7ED3229C9E29A /* Currency */,
@@ -497,6 +506,7 @@
 		CC43C62A4CE359B46803E0D0 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				0BA7C0E00000000000000001 /* ScreenshotSeeder.swift */,
 				C2508CD8BD89C830FAE75DC8 /* AppDelegate.swift */,
 				3AA5CC8CAA1D6E907DD02836 /* AppSession.swift */,
 				C5C4DB03E48C641FEE0C23D2 /* KasaPlusApp.swift */,
@@ -561,6 +571,14 @@
 				94C15BE5070C5F7EFB573FBD /* TransactionRepository.swift */,
 			);
 			path = Repositories;
+			sourceTree = "<group>";
+		};
+		0BA7C0E10000000000000003 /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				0BA7C0E10000000000000001 /* KasaPlusIntents.swift */,
+			);
+			path = Intents;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -685,6 +703,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0BA7C0E10000000000000007 /* AppShortcuts.strings in Resources */,
 				2D2AEAD94D6C431F728EB1E1 /* Assets.xcassets in Resources */,
 				0A11C0DE0001000000000003 /* PrivacyInfo.xcprivacy in Resources */,
 				15E00F2897B953F3F2477136 /* Localizable.strings in Resources */,
@@ -725,6 +744,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0BA7C0E10000000000000002 /* KasaPlusIntents.swift in Sources */,
+				0BA7C0E00000000000000002 /* ScreenshotSeeder.swift in Sources */,
 				0BA7C0DE000000000000000D /* WatchSyncService.swift in Sources */,
 				0BA7C0DE000000000000000C /* WatchSyncModels.swift in Sources */,
 				6E469D0BCBA92EF49D70B4A0 /* AppDelegate.swift in Sources */,
@@ -825,6 +846,15 @@
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
+		0BA7C0E10000000000000004 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0BA7C0E10000000000000005 /* tr */,
+				0BA7C0E10000000000000006 /* en */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -835,7 +865,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatch/KasaPlusWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -848,7 +878,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -867,7 +897,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatch/KasaPlusWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -880,7 +910,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -897,7 +927,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatchWidgets/KasaPlusWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
@@ -907,7 +937,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -924,7 +954,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatchWidgets/KasaPlusWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
@@ -934,7 +964,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1010,7 +1040,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlus/KasaPlus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
@@ -1020,7 +1050,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1035,7 +1065,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlus/KasaPlus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
@@ -1045,7 +1075,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

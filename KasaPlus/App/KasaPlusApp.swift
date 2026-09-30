@@ -38,8 +38,7 @@ struct KasaPlusApp: App {
         }
         _authService = State(initialValue: auth)
 
-        // 5) Apple Watch ile eşitleme
-        WatchSyncService.shared.activate()
+        // 5) Apple Watch ile eşitleme `AppDelegate` içinde başlatılır.
     }
 
     var body: some Scene {
@@ -59,6 +58,7 @@ struct KasaPlusApp: App {
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .active:
+                WatchSyncService.shared.applicationDidBecomeActive()
                 lockService.applicationDidBecomeActive()
                 Task { await notificationService.refreshAuthorizationStatus() }
             case .inactive:

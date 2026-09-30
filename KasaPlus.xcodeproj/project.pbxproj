@@ -931,6 +931,7 @@
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "Kasa+";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -958,6 +959,7 @@
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_CFBundleDisplayName = "Kasa+";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

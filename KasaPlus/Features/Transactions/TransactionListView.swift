@@ -20,30 +20,8 @@ struct TransactionListView: View {
                 }
             }
             .navigationTitle("İşlemler")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if let viewModel {
-                        TransactionFilterMenu(viewModel: viewModel)
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            editorMode = .create(type: .income)
-                        } label: {
-                            Label("Gelir Ekle", systemImage: TransactionType.income.systemImage)
-                        }
-                        Button {
-                            editorMode = .create(type: .expense)
-                        } label: {
-                            Label("Gider Ekle", systemImage: TransactionType.expense.systemImage)
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Yeni işlem")
-                }
-            }
+            // Başlık ve düğmeler içerikteki tek satırda (bkz. ScreenHeader).
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task { prepare() }
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
@@ -79,6 +57,18 @@ struct TransactionListView: View {
         @Bindable var viewModel = viewModel
 
         List {
+            Section {
+                VStack(spacing: 12) {
+                    ScreenHeader(title: "İşlemler") {
+                        TransactionFilterMenu(viewModel: viewModel)
+                        addMenu
+                    }
+                    InlineSearchField(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
             Section {
                 VStack(spacing: 14) {
                     if !viewModel.showsAllTime {
@@ -197,7 +187,6 @@ struct TransactionListView: View {
         }
         .listStyle(.insetGrouped)
         .readableListWidth()
-        .searchable(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
         .onChange(of: viewModel.filter) { _, _ in viewModel.load() }
         .onChange(of: viewModel.period) { _, _ in viewModel.load() }
         .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
@@ -205,6 +194,24 @@ struct TransactionListView: View {
             await exchangeRates.refresh()
             viewModel.load()
         }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Button {
+                editorMode = .create(type: .income)
+            } label: {
+                Label("Gelir Ekle", systemImage: TransactionType.income.systemImage)
+            }
+            Button {
+                editorMode = .create(type: .expense)
+            } label: {
+                Label("Gider Ekle", systemImage: TransactionType.expense.systemImage)
+            }
+        } label: {
+            HeaderIconLabel(systemName: "plus")
+        }
+        .accessibilityLabel("Yeni işlem")
     }
 
     /// "1 filtre etkin" / "3 filtre etkin" — İngilizcede tekil/çoğul ayrımı için iki anahtar.

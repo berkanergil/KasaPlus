@@ -18,19 +18,25 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    ScreenHeader(title: "Ayarlar")
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+
                 profileSection
                 TipView(WatchTip())
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
-                securitySection
-                notificationSection
                 managementSection
-                currencySection
                 preferencesSection
-                aboutSection
+                currencySection
+                versionFooter
             }
             .readableListWidth()
             .navigationTitle("Ayarlar")
+            // Başlık ve düğmeler içerikteki tek satırda (bkz. ScreenHeader).
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $isCategoryManagerPresented) {
                 CategoryManagementView()
             }
@@ -56,9 +62,53 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Güvenlik
+    // MARK: - Yönetim (kategoriler & bankalar)
 
-    private var securitySection: some View {
+    private var managementSection: some View {
+        Section {
+            Button {
+                isProfileManagerPresented = true
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Profiller"),
+                    systemImage: "person.2",
+                    tint: .orange,
+                    value: "\(session.profiles.count)"
+                )
+            }
+            .tint(.primary)
+
+            Button {
+                isCategoryManagerPresented = true
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Kategoriler"),
+                    systemImage: "square.grid.2x2",
+                    tint: AppTheme.income,
+                    value: "\(session.categories.count)"
+                )
+            }
+            .tint(.primary)
+
+            Button {
+                isBankManagerPresented = true
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Bankalar"),
+                    systemImage: "building.columns",
+                    tint: AppTheme.accent,
+                    value: "\(session.banks.count)"
+                )
+            }
+            .tint(.primary)
+        } header: {
+            Text("Yönetim")
+        }
+    }
+
+    // MARK: - Tercihler (kilit, hatırlatmalar, görünüm)
+
+    private var preferencesSection: some View {
         Section {
             Toggle(isOn: Binding(
                 get: { lockService.isEnabled },
@@ -74,104 +124,98 @@ struct SettingsView: View {
             }
             .disabled(!lockService.isBiometryAvailable)
 
-            if !lockService.isBiometryAvailable {
-                Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Güvenlik")
-        }
-    }
+            reminderRow
 
-    // MARK: - Bildirimler
-
-    private var notificationSection: some View {
-        Section {
-            SettingsValueRow(
-                title: L10n.text("Durum"),
-                systemImage: "bell.badge",
-                tint: notifications.isAuthorized ? AppTheme.income : .orange,
-                value: notifications.statusDescription
-            )
-
-            if notifications.isAuthorized {
-                SettingsValueRow(
-                    title: L10n.text("Kurulu hatırlatma"),
-                    systemImage: "clock.badge.checkmark",
-                    tint: AppTheme.accent,
-                    value: "\(notifications.scheduledCount)"
+            Picker(selection: Binding(
+                get: { settings.appearance },
+                set: { settings.appearance = $0 }
+            )) {
+                ForEach(AppearanceMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            } label: {
+                SettingsRowLabel(
+                    title: L10n.text("Tema"),
+                    systemImage: "circle.lefthalf.filled",
+                    tint: AppTheme.accent
                 )
-
-                if notifications.skippedPaymentCount > 0 {
-                    Text("iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; \(notifications.skippedPaymentCount) ödeme sıraya alınmadı.")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else if notifications.authorizationStatus == .notDetermined {
-                Button {
-                    Task {
-                        await notifications.requestAuthorizationIfNeeded()
-                        session.scheduleReminders()
-                    }
-                } label: {
-                    SettingsRowLabel(title: L10n.text("Bildirimlere izin ver"), systemImage: "bell", tint: AppTheme.accent)
-                }
-            } else {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                } label: {
-                    SettingsRowLabel(title: L10n.text("iOS Ayarları'nı aç"), systemImage: "gear", tint: .orange)
-                }
             }
+            .pickerStyle(.menu)
+
+            Picker(selection: Binding(
+                get: { settings.language },
+                set: { settings.language = $0 }
+            )) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.title).tag(language)
+                }
+            } label: {
+                SettingsRowLabel(
+                    title: L10n.text("Uygulama dili"),
+                    systemImage: "globe",
+                    tint: AppTheme.accent
+                )
+            }
+            .pickerStyle(.menu)
         } header: {
-            Text("Bildirimler")
+            Text("Tercihler")
         } footer: {
-            Text("Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır.")
+            // Yalnızca dikkat gerektiren durumlarda not gösterilir.
+            VStack(alignment: .leading, spacing: 4) {
+                if !lockService.isBiometryAvailable {
+                    Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
+                }
+                if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
+                    Text("iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; \(notifications.skippedPaymentCount) ödeme sıraya alınmadı.")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    // MARK: - Yönetim (kategoriler & bankalar)
-
-    private var managementSection: some View {
-        Section {
+    /// Bildirim durumu ve kurulu hatırlatma sayısı tek satırda; izin yoksa satır
+    /// izni ister ya da iOS Ayarları'nı açar.
+    @ViewBuilder
+    private var reminderRow: some View {
+        if notifications.isAuthorized {
+            SettingsValueRow(
+                title: L10n.text("Hatırlatmalar"),
+                systemImage: "bell.badge",
+                tint: AppTheme.income,
+                value: notifications.scheduledCount > 0
+                    ? L10n.format("Açık · %lld", notifications.scheduledCount)
+                    : L10n.text("Açık")
+            )
+        } else if notifications.authorizationStatus == .notDetermined {
             Button {
-                isProfileManagerPresented = true
+                Task {
+                    await notifications.requestAuthorizationIfNeeded()
+                    session.scheduleReminders()
+                }
             } label: {
                 SettingsDisclosureRow(
-                    title: L10n.text("Profiller"),
-                    systemImage: "person.2",
+                    title: L10n.text("Hatırlatmalar"),
+                    systemImage: "bell",
                     tint: .orange,
-                    value: "\(session.profiles.count)"
+                    value: L10n.text("İzin ver")
                 )
             }
-
+            .tint(.primary)
+        } else {
             Button {
-                isCategoryManagerPresented = true
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
             } label: {
                 SettingsDisclosureRow(
-                    title: L10n.text("Kategoriler"),
-                    systemImage: "square.grid.2x2",
-                    tint: AppTheme.income,
-                    value: "\(session.categories.count)"
+                    title: L10n.text("Hatırlatmalar"),
+                    systemImage: "bell.slash",
+                    tint: .orange,
+                    value: L10n.text("Kapalı")
                 )
             }
-
-            Button {
-                isBankManagerPresented = true
-            } label: {
-                SettingsDisclosureRow(
-                    title: L10n.text("Bankalar"),
-                    systemImage: "building.columns",
-                    tint: AppTheme.accent,
-                    value: "\(session.banks.count)"
-                )
-            }
-        } header: {
-            Text("Yönetim")
+            .tint(.primary)
         }
     }
 
@@ -211,28 +255,22 @@ struct SettingsView: View {
                 )
             }
             .pickerStyle(.menu)
-
-            Button {
-                Task { await exchangeRates.refresh() }
-            } label: {
-                HStack {
-                    SettingsRowLabel(
-                        title: L10n.text("Kurları güncelle"),
-                        systemImage: "arrow.clockwise",
-                        tint: AppTheme.accent
-                    )
-                    if exchangeRates.isRefreshing {
-                        Spacer()
-                        ProgressView().controlSize(.small)
-                    }
-                }
-            }
-            .disabled(exchangeRates.isRefreshing)
         } header: {
             Text("Para Birimi")
         } footer: {
+            // Kurlar kendiliğinden güncellenir; elle güncelleme dipnottaki bağlantıda.
             VStack(alignment: .leading, spacing: 4) {
-                Text(exchangeRates.statusDescription)
+                HStack(spacing: 6) {
+                    Text(exchangeRates.statusDescription)
+                    if exchangeRates.isRefreshing {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Button("Güncelle") {
+                            Task { await exchangeRates.refresh() }
+                        }
+                        .font(.footnote.weight(.semibold))
+                    }
+                }
                 if let error = exchangeRates.lastErrorMessage {
                     Text(error).foregroundStyle(.orange)
                 }
@@ -241,64 +279,14 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Görünüm & dil
+    // MARK: - Sürüm
 
-    private var preferencesSection: some View {
+    /// "Hakkında" bölümü yerine listenin en altında tek satırlık not.
+    private var versionFooter: some View {
         Section {
-            Picker(selection: Binding(
-                get: { settings.appearance },
-                set: { settings.appearance = $0 }
-            )) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
-                }
-            } label: {
-                SettingsRowLabel(
-                    title: L10n.text("Tema"),
-                    systemImage: "circle.lefthalf.filled",
-                    tint: AppTheme.accent
-                )
-            }
-            .pickerStyle(.menu)
-
-            Picker(selection: Binding(
-                get: { settings.language },
-                set: { settings.language = $0 }
-            )) {
-                ForEach(AppLanguage.allCases) { language in
-                    Text(language.title).tag(language)
-                }
-            } label: {
-                SettingsRowLabel(
-                    title: L10n.text("Uygulama dili"),
-                    systemImage: "globe",
-                    tint: AppTheme.accent
-                )
-            }
-            .pickerStyle(.menu)
-        } header: {
-            Text("Görünüm")
-        }
-    }
-
-    // MARK: - Hakkında
-
-    private var aboutSection: some View {
-        Section {
-            SettingsValueRow(
-                title: L10n.text("Sürüm"),
-                systemImage: "info.circle",
-                tint: .secondary,
-                value: Self.versionString
-            )
-            SettingsValueRow(
-                title: L10n.text("Bulut Yedekleme"),
-                systemImage: "icloud",
-                tint: AppTheme.income,
-                value: L10n.text("Etkin")
-            )
-        } header: {
-            Text("Hakkında")
+        } footer: {
+            Text(L10n.format("Kasa+ %@ · iCloud ile yedekleniyor", Self.versionString))
+                .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 

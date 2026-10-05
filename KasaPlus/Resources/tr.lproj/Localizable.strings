@@ -126,27 +126,18 @@
 
 /* Settings */
 "Profil" = "Profil";
-"Güvenlik" = "Güvenlik";
-"Bildirimler" = "Bildirimler";
-"Bulut Yedekleme" = "Bulut Yedekleme";
 "Yönetim" = "Yönetim";
 "Para Birimi" = "Para Birimi";
-"Görünüm" = "Görünüm";
 "Dil" = "Dil";
-"Hakkında" = "Hakkında";
-"Durum" = "Durum";
-"Sürüm" = "Sürüm";
 "Veri saklama" = "Veri saklama";
 "Cihazda" = "Cihazda";
 "Ana para birimi" = "Ana para birimi";
 "Yeni kayıt birimi" = "Yeni kayıt birimi";
-"Kurları güncelle" = "Kurları güncelle";
 "Tema" = "Tema";
 "Uygulama dili" = "Uygulama dili";
 "Şimdi Yedekle" = "Şimdi Yedekle";
 "Oturumu kapat" = "Oturumu kapat";
 "iOS Ayarları'nı aç" = "iOS Ayarları'nı aç";
-"Kurulu hatırlatma" = "Kurulu hatırlatma";
 "Son yedekleme" = "Son yedekleme";
 "Tarih ve sayı biçimleri seçtiğiniz dile göre güncellenir." = "Tarih ve sayı biçimleri seçtiğiniz dile göre güncellenir.";
 "Kategori ve banka listelerini düzenleyebilir, sıralayabilir ve silebilirsiniz." = "Kategori ve banka listelerini düzenleyebilir, sıralayabilir ve silebilirsiniz.";
@@ -306,15 +297,9 @@
 "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı." = "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı.";
 
 /* Notifications */
-"İzin verildi" = "İzin verildi";
-"Kapalı — Ayarlar ▸ Bildirimler" = "Kapalı — Ayarlar ▸ Bildirimler";
-"Henüz sorulmadı" = "Henüz sorulmadı";
-"Geçici izin" = "Geçici izin";
-"Bilinmiyor" = "Bilinmiyor";
 "Kasa+ Hatırlatma" = "Kasa+ Hatırlatma";
 "Bu bir test bildirimidir." = "Bu bir test bildirimidir.";
 "Bildirimi Test Et (3 sn)" = "Bildirimi Test Et (3 sn)";
-"Bildirimlere izin ver" = "Bildirimlere izin ver";
 "iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; %lld ödeme sıraya alınmadı." = "iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; %lld ödeme sıraya alınmadı.";
 "Bildirimler kapalı. Hatırlatma alabilmek için iOS Ayarlar ▸ Kasa+ ▸ Bildirimler'i açın." = "Bildirimler kapalı. Hatırlatma alabilmek için iOS Ayarlar ▸ Kasa+ ▸ Bildirimler'i açın.";
 "Hatırlatmalar yeni vadeye göre yeniden kurulur: 1 hafta önce, 1 gün önce ve vade günü." = "Hatırlatmalar yeni vadeye göre yeniden kurulur: 1 hafta önce, 1 gün önce ve vade günü.";
@@ -364,12 +349,10 @@
 "Hesap silinemedi: %@" = "Hesap silinemedi: %@";
 
 /* Eksik kalan çeviriler */
-"Etkin" = "Etkin";
 "Gidere eklensin mi?" = "Gidere eklensin mi?";
 "Kategoriyi sil" = "Kategoriyi sil";
 "Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez." = "Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez.";
 
-"Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır." = "Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır.";
 
 /* Siri ve Kestirmeler */
 "Önce Kasa+ uygulamasında giriş yapın." = "Önce Kasa+ uygulamasında giriş yapın.";
@@ -456,3 +439,11 @@
 "1 filtre etkin" = "1 filtre etkin";
 "Gelir Kategorileri" = "Gelir Kategorileri";
 "Gider Kategorileri" = "Gider Kategorileri";
+"Tercihler" = "Tercihler";
+"Hatırlatmalar" = "Hatırlatmalar";
+"Açık" = "Açık";
+"Açık · %lld" = "Açık · %lld";
+"Kapalı" = "Kapalı";
+"İzin ver" = "İzin ver";
+"Güncelle" = "Güncelle";
+"Kasa+ %@ · iCloud ile yedekleniyor" = "Kasa+ %@ · iCloud ile yedekleniyor";

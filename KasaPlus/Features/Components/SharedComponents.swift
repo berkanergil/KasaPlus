@@ -113,6 +113,84 @@ private struct ReadableListWidth: ViewModifier {
     }
 }
 
+// MARK: - Sekme ekranı başlığı
+
+/// Sekme ekranlarının üst satırı: solda başlık, sağda ekranın düğmeleri.
+/// Büyük başlık ve ayrı araç çubuğu satırı yerine Özet ekranındaki gibi tek
+/// satır kullanılır; ekranlar gezinme çubuğunu gizler.
+struct ScreenHeader<Actions: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(title)
+                .font(.title2.bold())
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            actions
+        }
+        // Liste satırı içinde "İ" gibi harflerin üstü kırpılmasın.
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension ScreenHeader where Actions == EmptyView {
+    init(title: LocalizedStringKey) {
+        self.init(title: title) { EmptyView() }
+    }
+}
+
+/// Başlık satırındaki yuvarlak simge düğmesi (Özet'teki profil düğmesiyle aynı zemin).
+/// `isHighlighted` etkin bir durumu (ör. açık filtre) vurgular.
+struct HeaderIconLabel: View {
+    let systemName: String
+    var isHighlighted: Bool = false
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(isHighlighted ? Color.white : AppTheme.accent)
+            .frame(width: 38, height: 38)
+            .background(
+                isHighlighted ? AppTheme.accent : Color(.secondarySystemGroupedBackground),
+                in: Circle()
+            )
+            .contentShape(Circle())
+    }
+}
+
+/// Gezinme çubuğu gizli ekranlarda `searchable` yerine kullanılan arama alanı.
+struct InlineSearchField: View {
+    @Binding var text: String
+    let prompt: LocalizedStringKey
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField(prompt, text: $text)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Temizle")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color(.tertiarySystemFill), in: Capsule())
+    }
+}
+
 // MARK: - Özet kutucuğu
 
 struct SummaryTile: View {

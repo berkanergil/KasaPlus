@@ -24,16 +24,6 @@ final class NotificationService {
         authorizationStatus == .authorized || authorizationStatus == .provisional
     }
 
-    var statusDescription: String {
-        switch authorizationStatus {
-        case .authorized, .provisional: return L10n.text("İzin verildi")
-        case .denied: return L10n.text("Kapalı — Ayarlar ▸ Bildirimler")
-        case .notDetermined: return L10n.text("Henüz sorulmadı")
-        case .ephemeral: return L10n.text("Geçici izin")
-        @unknown default: return L10n.text("Bilinmiyor")
-        }
-    }
-
     // MARK: - İzin
 
     func refreshAuthorizationStatus() async {

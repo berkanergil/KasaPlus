@@ -22,6 +22,8 @@ struct ReportsView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Raporlar")
+            // Başlık ve düğmeler içerikteki tek satırda (bkz. ScreenHeader).
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task { prepare() }
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
@@ -34,6 +36,8 @@ struct ReportsView: View {
         @Bindable var viewModel = viewModel
 
         AdaptiveCardColumns {
+            ScreenHeader(title: "Raporlar")
+
             CardContainer {
                 PeriodNavigator(
                     period: $viewModel.period,

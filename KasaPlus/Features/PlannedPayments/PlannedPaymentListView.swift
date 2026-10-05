@@ -31,18 +31,8 @@ struct PlannedPaymentListView: View {
                 }
             }
             .navigationTitle("Planlı Ödemeler")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        editorRequest = PlannedPaymentEditorRequest(
-                            draft: .empty(currency: settings.defaultEntryCurrency)
-                        )
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Yeni planlı ödeme")
-                }
-            }
+            // Başlık ve düğmeler içerikteki tek satırda (bkz. ScreenHeader).
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task { prepare() }
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
@@ -105,6 +95,22 @@ struct PlannedPaymentListView: View {
         @Bindable var viewModel = viewModel
 
         List {
+            Section {
+                ScreenHeader(title: "Planlı Ödemeler") {
+                    Button {
+                        editorRequest = PlannedPaymentEditorRequest(
+                            draft: .empty(currency: settings.defaultEntryCurrency)
+                        )
+                    } label: {
+                        HeaderIconLabel(systemName: "plus")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Yeni planlı ödeme")
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
             TipView(PlannedPaymentsTip())
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

@@ -70,9 +70,7 @@ struct TransactionFilterMenu: View {
                 }
             }
         } label: {
-            Image(systemName: viewModel.filter.isActive
-                  ? "line.3.horizontal.decrease.circle.fill"
-                  : "line.3.horizontal.decrease.circle")
+            HeaderIconLabel(systemName: "line.3.horizontal.decrease", isHighlighted: viewModel.filter.isActive)
         }
         .menuActionDismissBehavior(.disabled)
         .accessibilityLabel("Filtrele")

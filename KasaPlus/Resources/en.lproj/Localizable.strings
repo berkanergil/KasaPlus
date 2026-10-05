@@ -122,27 +122,18 @@
 
 /* Settings */
 "Profil" = "Profile";
-"Güvenlik" = "Security";
-"Bildirimler" = "Notifications";
-"Bulut Yedekleme" = "Cloud Backup";
 "Yönetim" = "Management";
 "Para Birimi" = "Currency";
-"Görünüm" = "Appearance";
 "Dil" = "Language";
-"Hakkında" = "About";
-"Durum" = "Status";
-"Sürüm" = "Version";
 "Veri saklama" = "Data storage";
 "Cihazda" = "On device";
 "Ana para birimi" = "Main currency";
 "Yeni kayıt birimi" = "Default entry currency";
-"Kurları güncelle" = "Refresh exchange rates";
 "Tema" = "Theme";
 "Uygulama dili" = "App language";
 "Şimdi Yedekle" = "Back up now";
 "Oturumu kapat" = "Sign out";
 "iOS Ayarları'nı aç" = "Open iOS Settings";
-"Kurulu hatırlatma" = "Scheduled reminders";
 "Son yedekleme" = "Last backup";
 "Tarih ve sayı biçimleri seçtiğiniz dile göre güncellenir." = "Date and number formats update for the selected language.";
 "Kategori ve banka listelerini düzenleyebilir, sıralayabilir ve silebilirsiniz." = "You can edit, reorder, and delete categories and banks.";
@@ -302,15 +293,9 @@
 "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı." = "Exchange rates were missing for some payments, so the total was calculated without conversion.";
 
 /* Notifications */
-"İzin verildi" = "Allowed";
-"Kapalı — Ayarlar ▸ Bildirimler" = "Off — Settings ▸ Notifications";
-"Henüz sorulmadı" = "Not requested yet";
-"Geçici izin" = "Temporary permission";
-"Bilinmiyor" = "Unknown";
 "Kasa+ Hatırlatma" = "Kasa+ Reminder";
 "Bu bir test bildirimidir." = "This is a test notification.";
 "Bildirimi Test Et (3 sn)" = "Send Test Notification (3 s)";
-"Bildirimlere izin ver" = "Allow notifications";
 "iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; %lld ödeme sıraya alınmadı." = "Because of the iOS notification limit, only the 20 soonest payments are reminded; %lld payments were not scheduled.";
 "Bildirimler kapalı. Hatırlatma alabilmek için iOS Ayarlar ▸ Kasa+ ▸ Bildirimler'i açın." = "Notifications are off. To receive reminders, turn them on in iOS Settings ▸ Kasa+ ▸ Notifications.";
 "Hatırlatmalar yeni vadeye göre yeniden kurulur: 1 hafta önce, 1 gün önce ve vade günü." = "Reminders are rescheduled for the new due date: one week before, one day before, and on the due date.";
@@ -360,12 +345,10 @@
 "Hesap silinemedi: %@" = "Account could not be deleted: %@";
 
 /* Eksik kalan çeviriler */
-"Etkin" = "Enabled";
 "Gidere eklensin mi?" = "Add as an expense?";
 "Kategoriyi sil" = "Delete category";
 "Verileriniz, aynı Apple hesabıyla oturum açtığınız diğer cihazlarınıza iCloud aracılığıyla otomatik olarak senkronize edilir; elle bir işlem yapmanız gerekmez." = "Your data syncs automatically via iCloud to your other devices signed in with the same Apple Account; no manual step is needed.";
 
-"Planlı ödemeler vadeden 1 hafta ve 1 gün önce, bir de vade günü hatırlatılır." = "Planned payments are reminded one week and one day before, and on the due date.";
 
 /* Siri ve Kestirmeler */
 "Önce Kasa+ uygulamasında giriş yapın." = "Sign in to Kasa+ first.";
@@ -452,3 +435,11 @@
 "1 filtre etkin" = "1 filter active";
 "Gelir Kategorileri" = "Income Categories";
 "Gider Kategorileri" = "Expense Categories";
+"Tercihler" = "Preferences";
+"Hatırlatmalar" = "Reminders";
+"Açık" = "On";
+"Açık · %lld" = "On · %lld";
+"Kapalı" = "Off";
+"İzin ver" = "Allow";
+"Güncelle" = "Update";
+"Kasa+ %@ · iCloud ile yedekleniyor" = "Kasa+ %@ · Backed up with iCloud";

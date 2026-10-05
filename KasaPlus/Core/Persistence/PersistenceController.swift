@@ -8,7 +8,8 @@ enum PersistenceController {
         FinanceTransaction.self,
         Category.self,
         Bank.self,
-        PlannedPayment.self
+        PlannedPayment.self,
+        Profile.self
     ])
 
     /// Uygulamanın gerçek (diskte kalıcı) konteyneri.

@@ -17,6 +17,9 @@ struct PlannedPaymentListView: View {
     /// Bildirimden "Ertele" ile gelindiğinde açılacak ödeme.
     let postponeRequestID: UUID?
     let onPostponeHandled: () -> Void
+    /// Bildirime dokunularak gelindiğinde düzenleme ekranı açılacak ödeme.
+    let openRequestID: UUID?
+    let onOpenHandled: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -46,6 +49,7 @@ struct PlannedPaymentListView: View {
         .onChange(of: settings.mainCurrency) { _, _ in refreshConverter() }
         .onChange(of: exchangeRates.snapshot) { _, _ in refreshConverter() }
         .onChange(of: postponeRequestID) { _, newValue in openPostponeIfNeeded(newValue) }
+        .onChange(of: openRequestID) { _, newValue in openEditorIfNeeded(newValue) }
         .sheet(item: $editorRequest) { request in
             PlannedPaymentEditorView(draft: request.draft)
         }
@@ -256,6 +260,7 @@ struct PlannedPaymentListView: View {
             refreshConverter()
         }
         openPostponeIfNeeded(postponeRequestID)
+        openEditorIfNeeded(openRequestID)
     }
 
     private func refreshConverter() {
@@ -267,6 +272,14 @@ struct PlannedPaymentListView: View {
         guard let id, let payment = session.plannedPayment(id: id) else { return }
         postponeTarget = payment
         onPostponeHandled()
+    }
+
+    private func openEditorIfNeeded(_ id: UUID?) {
+        guard let id else { return }
+        if let payment = session.plannedPayment(id: id) {
+            editorRequest = PlannedPaymentEditorRequest(draft: PlannedPaymentDraft(payment: payment))
+        }
+        onOpenHandled()
     }
 }
 

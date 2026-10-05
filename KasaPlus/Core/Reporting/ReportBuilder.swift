@@ -58,7 +58,8 @@ struct ReportBuilder {
 
     // MARK: - Trend
 
-    /// Haftalık ve aylık görünümde günlük, yıllık görünümde aylık kırılım üretir.
+    /// Günlük görünümde saatlik, haftalık ve aylık görünümde günlük, yıllık görünümde
+    /// aylık kırılım üretir.
     /// Veri olmayan aralıklar da sıfır değerle döner ki grafik kesintisiz görünsün.
     func trend(
         for transactions: [FinanceTransaction],
@@ -94,6 +95,8 @@ struct ReportBuilder {
 
     private func bucketStart(for date: Date, period: ReportPeriod) -> Date? {
         switch period {
+        case .today:
+            return calendar.dateInterval(of: .hour, for: date)?.start
         case .week, .month:
             return calendar.startOfDay(for: date)
         case .year:
@@ -104,6 +107,13 @@ struct ReportBuilder {
     private func bucketDates(period: ReportPeriod, range: PeriodRange) -> [Date] {
         var result: [Date] = []
         switch period {
+        case .today:
+            var cursor = calendar.startOfDay(for: range.start)
+            while cursor <= range.end {
+                result.append(cursor)
+                guard let next = calendar.date(byAdding: .hour, value: 1, to: cursor) else { break }
+                cursor = next
+            }
         case .week, .month:
             var cursor = calendar.startOfDay(for: range.start)
             while cursor <= range.end {
@@ -124,6 +134,8 @@ struct ReportBuilder {
 
     private func label(for date: Date, period: ReportPeriod) -> String {
         switch period {
+        case .today:
+            return Formatters.hour.string(from: date)
         case .week:
             return Formatters.weekdayShort.string(from: date)
         case .month:

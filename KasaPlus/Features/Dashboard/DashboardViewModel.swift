@@ -12,7 +12,6 @@ final class DashboardViewModel {
     private(set) var comparison: PeriodComparison?
     private(set) var recentTransactions: [FinanceTransaction] = []
     private(set) var topExpenseCategories: [CategoryBreakdownItem] = []
-    private(set) var trend: [TrendPoint] = []
 
     @ObservationIgnored private let session: AppSession
     @ObservationIgnored private var converter: CurrencyConverter
@@ -46,7 +45,6 @@ final class DashboardViewModel {
         let items = session.fetchTransactions(filter)
 
         summary = builder.summary(for: items)
-        trend = builder.trend(for: items, period: period, range: currentRange)
         topExpenseCategories = Array(
             builder.breakdown(for: items, type: .expense, categoryLookup: { [session] in session.category(id: $0) })
                 .prefix(4)
@@ -73,6 +71,7 @@ final class DashboardViewModel {
 
     var comparisonLabel: String {
         switch period {
+        case .today: return L10n.text("Düne göre")
         case .week: return L10n.text("Geçen haftaya göre")
         case .month: return L10n.text("Geçen aya göre")
         case .year: return L10n.text("Geçen yıla göre")

@@ -3,6 +3,7 @@ import SwiftData
 import Observation
 import AppIntents
 import UIKit
+import TipKit
 
 /// Oturum açmış kullanıcıya bağlı bağımlılık kabı (composition root).
 ///
@@ -19,11 +20,16 @@ final class AppSession {
     @ObservationIgnored let categoryRepository: CategoryRepositoryProtocol
     @ObservationIgnored let bankRepository: BankRepositoryProtocol
     @ObservationIgnored let plannedPaymentRepository: PlannedPaymentRepositoryProtocol
+    @ObservationIgnored let profileRepository: ProfileRepositoryProtocol
     @ObservationIgnored let notificationService: NotificationService
+    @ObservationIgnored private let modelContext: ModelContext
 
     /// Kategoriler ve bankalar az sayıda olduğu için bellekte tutulur.
     private(set) var categories: [Category] = []
     private(set) var banks: [Bank] = []
+    /// Kullanıcının profilleri (en az bir tane) ve seçili olanın kapsamı.
+    private(set) var profiles: [Profile] = []
+    private(set) var activeScope: ProfileScope?
     /// Herhangi bir yazma işleminden sonra artar.
     private(set) var dataVersion: Int = 0
     private(set) var lastErrorMessage: String?
@@ -35,17 +41,24 @@ final class AppSession {
     ) {
         self.user = user
         self.notificationService = notificationService
+        self.modelContext = modelContext
+
+        // Profil desteğine geçiş: eski kayıtlar "Kişisel" profile atanır.
+        ProfileMigrator.migrateIfNeeded(userID: user.id, context: modelContext)
 
         let transactionRepository = SwiftDataTransactionRepository(context: modelContext, userID: user.id)
         let categoryRepository = SwiftDataCategoryRepository(context: modelContext, userID: user.id)
         let bankRepository = SwiftDataBankRepository(context: modelContext, userID: user.id)
         let plannedPaymentRepository = SwiftDataPlannedPaymentRepository(context: modelContext, userID: user.id)
+        let profileRepository = SwiftDataProfileRepository(context: modelContext, userID: user.id)
 
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
         self.bankRepository = bankRepository
         self.plannedPaymentRepository = plannedPaymentRepository
+        self.profileRepository = profileRepository
 
+        reloadProfiles()
         try? categoryRepository.seedDefaultsIfNeeded()
         try? bankRepository.seedDefaultsIfNeeded()
         reloadLookups()
@@ -59,6 +72,83 @@ final class AppSession {
         NotificationRouter.shared.onDataChanged = { [weak self] in
             self?.dataVersion &+= 1
             self?.scheduleReminders()
+        }
+    }
+
+    // MARK: - Profiller
+
+    var activeProfileID: UUID? { activeScope?.profileID }
+
+    var activeProfile: Profile? {
+        profiles.first { $0.id == activeScope?.profileID }
+    }
+
+    /// Birden çok profil varken kayıtların yanında profil adı gösterilir.
+    var hasMultipleProfiles: Bool { profiles.count > 1 }
+
+    /// Profil adı; tek profil varken ayırt etmeye gerek olmadığı için `nil`.
+    func profileLabel(id: UUID?) -> String? {
+        guard hasMultipleProfiles else { return nil }
+        return profiles.first { $0.id == (id ?? profiles.first?.id) }?.name
+    }
+
+    /// Verilen profilin depo kapsamı (profili atanmamış kayıtlar ilk profile sayılır).
+    func scope(for profileID: UUID) -> ProfileScope {
+        ProfileScope(profileID: profileID, includesUnassigned: profiles.first?.id == profileID)
+    }
+
+    private func reloadProfiles() {
+        profiles = (try? profileRepository.fetchAll()) ?? []
+        activeScope = ActiveProfilePreference.resolve(userID: user.id, profiles: profiles)
+        transactionRepository.scope = activeScope
+        plannedPaymentRepository.scope = activeScope
+    }
+
+    /// Etkin profili değiştirir; seçim cihazda kalıcıdır.
+    func selectProfile(id: UUID) {
+        guard id != activeScope?.profileID, profiles.contains(where: { $0.id == id }) else { return }
+        ActiveProfilePreference.save(id, userID: user.id)
+        reloadProfiles()
+        ProfileTip().invalidate(reason: .actionPerformed)
+        dataVersion &+= 1
+    }
+
+    @discardableResult
+    func saveProfile(_ draft: ProfileDraft) -> Bool {
+        let result = perform { try profileRepository.save(draft) }
+        reloadProfiles()
+        if result, draft.id == nil {
+            ProfileTip().invalidate(reason: .actionPerformed)
+        }
+        KasaPlusShortcuts.updateAppShortcutParameters()
+        scheduleReminders()
+        return result
+    }
+
+    @discardableResult
+    func deleteProfile(id: UUID, policy: ProfileDeletionPolicy) -> Bool {
+        if case .moveRecords(let target) = policy, activeScope?.profileID == id {
+            ActiveProfilePreference.save(target, userID: user.id)
+        }
+        let result = perform { try profileRepository.delete(id: id, policy: policy) }
+        reloadProfiles()
+        KasaPlusShortcuts.updateAppShortcutParameters()
+        scheduleReminders()
+        return result
+    }
+
+    func profileRecordCount(id: UUID) -> Int {
+        (try? profileRepository.recordCount(profileID: id)) ?? 0
+    }
+
+    /// Uygulama öne geldiğinde: iCloud'dan eski sürüm cihazlarından gelen, profili
+    /// olmayan kayıtlar ve başka cihazda eklenen profiller için.
+    func refreshProfilesAfterSync() {
+        let migrated = ProfileMigrator.migrateIfNeeded(userID: user.id, context: modelContext)
+        let previous = profiles.map { "\($0.id)|\($0.name)" }
+        reloadProfiles()
+        if migrated || previous != profiles.map({ "\($0.id)|\($0.name)" }) {
+            dataVersion &+= 1
         }
     }
 
@@ -109,6 +199,18 @@ final class AppSession {
         return saved
     }
 
+    /// Çoklu girişte tüm satırları tek seferde kaydeder.
+    @discardableResult
+    func saveTransactions(_ drafts: [TransactionDraft]) -> Bool {
+        let saved = perform { try transactionRepository.saveAll(drafts) }
+        if saved {
+            for draft in drafts where draft.id == nil {
+                KasaTips.transactionAdded()
+            }
+        }
+        return saved
+    }
+
     @discardableResult
     func deleteTransaction(id: UUID) -> Bool {
         perform { try transactionRepository.delete(id: id) }
@@ -116,6 +218,10 @@ final class AppSession {
 
     func fetchTransactions(_ filter: TransactionFilter) -> [FinanceTransaction] {
         (try? transactionRepository.fetch(filter)) ?? []
+    }
+
+    func fetchTransactions(_ filter: TransactionFilter, in scope: ProfileScope) -> [FinanceTransaction] {
+        (try? transactionRepository.fetch(filter, in: scope)) ?? []
     }
 
     // MARK: - Kategoriler
@@ -184,7 +290,11 @@ final class AppSession {
 
     /// Önümüzdeki `days` gün içinde vadesi gelen (veya gecikmiş) bekleyen ödemeler.
     func upcomingPlannedPayments(within days: Int = 7) -> [PlannedPayment] {
-        let pending = (try? plannedPaymentRepository.fetchPending()) ?? []
+        upcomingPlannedPayments(within: days, in: activeScope)
+    }
+
+    func upcomingPlannedPayments(within days: Int, in scope: ProfileScope?) -> [PlannedPayment] {
+        let pending = (try? plannedPaymentRepository.fetchPending(in: scope)) ?? []
         return pending.filter { $0.daysRemaining() <= days }
     }
 
@@ -226,12 +336,19 @@ final class AppSession {
         return result
     }
 
-    /// Tüm bekleyen ödemeler için bildirimleri baştan kurar.
+    /// Tüm profillerin bekleyen ödemeleri için bildirimleri baştan kurar.
     func scheduleReminders() {
-        let payments = (try? plannedPaymentRepository.fetchPending()) ?? []
+        let payments = (try? plannedPaymentRepository.fetchPending(in: nil)) ?? []
         let lookup: (UUID) -> String? = { [weak self] id in self?.category(id: id)?.name }
+        let profileLookup: (UUID?) -> String? = { [weak self] id in self?.profileLabel(id: id) }
+        let fallbackProfileID = profiles.first?.id
         Task {
-            await notificationService.reschedule(payments: payments, categoryName: lookup)
+            await notificationService.reschedule(
+                payments: payments,
+                categoryName: lookup,
+                profileName: profileLookup,
+                fallbackProfileID: fallbackProfileID
+            )
         }
     }
 
@@ -242,6 +359,7 @@ final class AppSession {
     /// ekranların silinmiş kayıtlara dokunmaması için liste tazelenir.
     func handleAccountDeleted() {
         reloadLookups()
+        profiles = []
         lastErrorMessage = nil
         dataVersion &+= 1
     }

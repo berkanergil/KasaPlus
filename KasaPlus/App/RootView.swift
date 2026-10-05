@@ -42,6 +42,8 @@ struct RootView: View {
         .onChange(of: exchangeRates.snapshot) { _, _ in WatchSyncService.shared.pushSnapshot() }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
+            // iCloud'dan gelen profiller ve profili olmayan eski kayıtlar
+            session?.refreshProfilesAfterSync()
             Task {
                 await exchangeRates.refreshIfNeeded()
             }

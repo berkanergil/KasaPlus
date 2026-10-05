@@ -9,7 +9,6 @@ struct TransactionListView: View {
     @State private var viewModel: TransactionListViewModel?
     @State private var editorMode: TransactionEditorView.Mode?
     @State private var pendingDeletion: FinanceTransaction?
-    @State private var isFilterPresented = false
 
     var body: some View {
         NavigationStack {
@@ -23,14 +22,9 @@ struct TransactionListView: View {
             .navigationTitle("İşlemler")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isFilterPresented = true
-                    } label: {
-                        Image(systemName: viewModel?.filter.isActive == true
-                              ? "line.3.horizontal.decrease.circle.fill"
-                              : "line.3.horizontal.decrease.circle")
+                    if let viewModel {
+                        TransactionFilterMenu(viewModel: viewModel)
                     }
-                    .accessibilityLabel("Filtrele")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -57,11 +51,6 @@ struct TransactionListView: View {
         .onChange(of: exchangeRates.snapshot) { _, _ in refreshConverter() }
         .sheet(item: $editorMode) { mode in
             TransactionEditorView(mode: mode)
-        }
-        .sheet(isPresented: $isFilterPresented) {
-            if let viewModel {
-                TransactionFilterView(viewModel: viewModel)
-            }
         }
         .confirmationDialog(
             "Bu işlemi silmek istediğinize emin misiniz?",
@@ -132,7 +121,7 @@ struct TransactionListView: View {
 
                     if viewModel.filter.isActive {
                         HStack {
-                            Label("\(viewModel.filter.activeCriteriaCount) filtre etkin", systemImage: "line.3.horizontal.decrease")
+                            Label(filterSummary(viewModel.filter.activeCriteriaCount), systemImage: "line.3.horizontal.decrease")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -209,13 +198,18 @@ struct TransactionListView: View {
         .listStyle(.insetGrouped)
         .readableListWidth()
         .searchable(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
-        .onChange(of: viewModel.filter.searchText) { _, _ in viewModel.load() }
+        .onChange(of: viewModel.filter) { _, _ in viewModel.load() }
         .onChange(of: viewModel.period) { _, _ in viewModel.load() }
         .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
         .refreshable {
             await exchangeRates.refresh()
             viewModel.load()
         }
+    }
+
+    /// "1 filtre etkin" / "3 filtre etkin" — İngilizcede tekil/çoğul ayrımı için iki anahtar.
+    private func filterSummary(_ count: Int) -> String {
+        count == 1 ? L10n.text("1 filtre etkin") : L10n.format("%lld filtre etkin", count)
     }
 
     // MARK: - Kurulum

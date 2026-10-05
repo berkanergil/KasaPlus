@@ -16,6 +16,8 @@ struct PlannedPaymentDraft: Equatable, Sendable {
     var isRecurring: Bool
     var recurrenceFrequency: RecurrenceFrequency
     var recurrenceEndDate: Date
+    /// Kaydın yazılacağı profil. `nil` ise deponun etkin profili kullanılır.
+    var profileID: UUID?
 
     static func empty(currency: Currency = .TRY, calendar: Calendar = .turkish) -> PlannedPaymentDraft {
         // Varsayılan vade: bir hafta sonrası, sabah 09:00
@@ -54,7 +56,8 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         reminderEnabled: Bool,
         isRecurring: Bool = false,
         recurrenceFrequency: RecurrenceFrequency = .monthly,
-        recurrenceEndDate: Date? = nil
+        recurrenceEndDate: Date? = nil,
+        profileID: UUID? = nil
     ) {
         self.id = id
         self.title = title
@@ -71,6 +74,7 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         self.recurrenceEndDate = recurrenceEndDate
             ?? Calendar.turkish.date(byAdding: .year, value: 1, to: dueDate)
             ?? dueDate
+        self.profileID = profileID
     }
 
     init(payment: PlannedPayment) {
@@ -89,6 +93,7 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         self.recurrenceEndDate = payment.recurrenceEndDate
             ?? Calendar.turkish.date(byAdding: .year, value: 1, to: payment.dueDate)
             ?? payment.dueDate
+        self.profileID = payment.profileID
     }
 
     var isValid: Bool {
@@ -106,8 +111,13 @@ struct PlannedPaymentDraft: Equatable, Sendable {
 
 @MainActor
 protocol PlannedPaymentRepositoryProtocol: AnyObject {
+    /// Sorguların ve yeni kayıtların bağlı olduğu profil. `nil`: tüm profiller.
+    var scope: ProfileScope? { get set }
     func fetchAll() throws -> [PlannedPayment]
     func fetchPending() throws -> [PlannedPayment]
+    /// Etkin profilden bağımsız sorgu; `nil` tüm profillerin ödemelerini döner
+    /// (bildirimler tüm profiller için kurulur).
+    func fetchPending(in scope: ProfileScope?) throws -> [PlannedPayment]
     func payment(id: UUID) throws -> PlannedPayment?
     @discardableResult func save(_ draft: PlannedPaymentDraft) throws -> PlannedPayment
     func delete(id: UUID) throws
@@ -122,23 +132,33 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
 
     private let context: ModelContext
     private let userID: String
+    var scope: ProfileScope?
 
-    init(context: ModelContext, userID: String) {
+    init(context: ModelContext, userID: String, scope: ProfileScope? = nil) {
         self.context = context
         self.userID = userID
+        self.scope = scope
     }
 
     func fetchAll() throws -> [PlannedPayment] {
+        try fetchAll(in: scope)
+    }
+
+    private func fetchAll(in scope: ProfileScope?) throws -> [PlannedPayment] {
         let currentUserID = userID
         let descriptor = FetchDescriptor<PlannedPayment>(
             predicate: #Predicate { $0.userID == currentUserID && $0.isRemoved == false },
             sortBy: [SortDescriptor(\.dueDate, order: .forward)]
         )
-        return try context.fetch(descriptor)
+        return try context.fetch(descriptor).filter { scope?.contains($0.profileID) ?? true }
     }
 
     func fetchPending() throws -> [PlannedPayment] {
-        try fetchAll().filter { $0.status == .pending }
+        try fetchPending(in: scope)
+    }
+
+    func fetchPending(in scope: ProfileScope?) throws -> [PlannedPayment] {
+        try fetchAll(in: scope).filter { $0.status == .pending }
     }
 
     func payment(id: UUID) throws -> PlannedPayment? {
@@ -167,6 +187,11 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             existing.bankID = bankID
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
             existing.reminderEnabled = draft.reminderEnabled
+            if let profileID = draft.profileID {
+                existing.profileID = profileID
+            } else if existing.profileID == nil {
+                existing.profileID = scope?.profileID
+            }
             updateRecurrence(on: existing, from: draft)
 
             if draft.isRecurring, existing.recurrenceGroupID == nil {
@@ -244,6 +269,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             paymentMethod: draft.paymentMethod,
             bankID: bankID,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
+            profileID: draft.profileID ?? scope?.profileID,
             reminderEnabled: draft.reminderEnabled,
             recurrenceGroupID: recurrenceGroupID,
             recurrenceFrequency: draft.isRecurring ? draft.recurrenceFrequency : nil,
@@ -304,6 +330,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             categoryID: target.categoryID,
             bankID: target.bankID,
             note: [target.title, target.note].compactMap { $0 }.joined(separator: " — "),
+            profileID: target.profileID,
             userID: target.userID
         )
         context.insert(transaction)

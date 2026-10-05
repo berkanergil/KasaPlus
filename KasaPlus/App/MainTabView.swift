@@ -27,7 +27,9 @@ struct MainTabView: View {
 
             PlannedPaymentListView(
                 postponeRequestID: router.postponeRequestID,
-                onPostponeHandled: { router.clearPostponeRequest() }
+                onPostponeHandled: { router.clearPostponeRequest() },
+                openRequestID: router.openRequestID,
+                onOpenHandled: { router.clearOpenRequest() }
             )
             .tabItem { Label("Planlı", systemImage: "calendar.badge.clock") }
             .tag(Tab.planned)
@@ -44,13 +46,15 @@ struct MainTabView: View {
         .sheet(item: $quickAddType) { type in
             TransactionEditorView(mode: .create(type: type))
         }
-        // Bildirimden gelen yönlendirme
+        // Bildirimden gelen yönlendirme: önce ödemenin profiline geçilir.
+        .onChange(of: router.requestedProfileID) { _, _ in applyRequestedProfile() }
         .onChange(of: router.shouldOpenPlannedPayments) { _, shouldOpen in
             guard shouldOpen else { return }
             selectedTab = .planned
             router.shouldOpenPlannedPayments = false
         }
         .task {
+            applyRequestedProfile()
             if router.shouldOpenPlannedPayments {
                 selectedTab = .planned
                 router.shouldOpenPlannedPayments = false
@@ -68,6 +72,12 @@ struct MainTabView: View {
         } message: {
             Text(router.lastActionMessage ?? "")
         }
+    }
+
+    private func applyRequestedProfile() {
+        guard let profileID = router.requestedProfileID else { return }
+        session.selectProfile(id: profileID)
+        router.clearProfileRequest()
     }
 
     /// Gecikmiş ödeme sayısı sekme rozetinde gösterilir.

@@ -8,7 +8,7 @@ struct KasaPlusWidgets: WidgetBundle {
     }
 }
 
-/// Kadran komplikasyonu ve Akıllı Yığın widget'ı: yalnızca bu ayın işaretli net bakiyesi.
+/// Kadran komplikasyonu ve Akıllı Yığın widget'ı: etkin profilin bu ayki işaretli net bakiyesi.
 struct KasaPlusComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "KasaPlusComplication", provider: ComplicationProvider()) { entry in
@@ -36,10 +36,17 @@ struct ComplicationEntry: TimelineEntry {
             currencyCode: "TRY",
             entryCurrencyCode: "TRY",
             periodTitle: "",
-            income: 12_500,
-            expense: 8_300,
-            upcoming: [],
-            recent: [],
+            activeProfileID: nil,
+            profiles: [WatchProfile(
+                id: UUID(),
+                name: "",
+                income: 12_500,
+                expense: 8_300,
+                todayIncome: 0,
+                todayExpense: 0,
+                upcoming: [],
+                recent: []
+            )],
             categories: []
         ))
     )

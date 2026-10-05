@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// İlk sayfa: bu ayın özeti ve hızlı ekleme.
+/// İlk sayfa: etkin profilin bugünkü ya da bu ayki özeti ve hızlı ekleme.
 struct SummaryPage: View {
 
     @Environment(WatchStore.self) private var store
     let snapshot: WatchSnapshot
 
     @State private var addType: AddType?
+    /// Bugün / bu ay seçimi saatte kalıcıdır.
+    @AppStorage("watch.summaryShowsToday") private var showsToday = false
 
     enum AddType: String, Identifiable {
         case income, expense
@@ -17,21 +19,44 @@ struct SummaryPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                if snapshot.profiles.count > 1 {
+                    Picker("Profil", selection: Binding(
+                        get: { snapshot.activeProfile?.id ?? UUID() },
+                        set: { store.selectProfile(id: $0) }
+                    )) {
+                        ForEach(snapshot.profiles) { profile in
+                            Text(profile.name).tag(profile.id)
+                        }
+                    }
+                    .pickerStyle(.navigationLink)
+                }
+
+                HStack(spacing: 6) {
+                    periodButton(title: "Bugün", isSelected: showsToday) { showsToday = true }
+                    periodButton(title: "Bu ay", isSelected: !showsToday) { showsToday = false }
+                }
+
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(snapshot.periodTitle)
+                    Group {
+                        if showsToday {
+                            Text("Bugün")
+                        } else {
+                            Text(snapshot.periodTitle)
+                        }
+                    }
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Text(WatchFormat.money(snapshot.net, code: snapshot.currencyCode, showsSign: true))
+                    Text(WatchFormat.money(net, code: snapshot.currencyCode, showsSign: true))
                         .font(.system(.title2, design: .rounded).weight(.bold))
-                        .foregroundStyle(snapshot.net >= 0 ? WatchTheme.income : WatchTheme.expense)
+                        .foregroundStyle(net >= 0 ? WatchTheme.income : WatchTheme.expense)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .contentTransition(.numericText())
                 }
 
                 HStack {
-                    totalRow(title: "Gelir", amount: snapshot.income, tint: WatchTheme.income)
-                    totalRow(title: "Gider", amount: snapshot.expense, tint: WatchTheme.expense)
+                    totalRow(title: "Gelir", amount: income, tint: WatchTheme.income)
+                    totalRow(title: "Gider", amount: expense, tint: WatchTheme.expense)
                 }
 
                 HStack(spacing: 8) {
@@ -52,6 +77,33 @@ struct SummaryPage: View {
         .sheet(item: $addType) { type in
             AddTransactionFlow(isIncome: type.isIncome, currencyCode: snapshot.entryCurrencyCode)
         }
+    }
+
+    private var income: Double {
+        let profile = snapshot.activeProfile
+        return (showsToday ? profile?.todayIncome : profile?.income) ?? 0
+    }
+
+    private var expense: Double {
+        let profile = snapshot.activeProfile
+        return (showsToday ? profile?.todayExpense : profile?.expense) ?? 0
+    }
+
+    private var net: Double { income - expense }
+
+    private func periodButton(title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule().fill(isSelected ? WatchTheme.accent.opacity(0.35) : Color.white.opacity(0.1))
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
     }
 
     private func totalRow(title: LocalizedStringKey, amount: Double, tint: Color) -> some View {

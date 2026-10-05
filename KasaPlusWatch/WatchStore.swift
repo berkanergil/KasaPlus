@@ -36,28 +36,45 @@ final class WatchStore: NSObject {
 
     // MARK: - İşlemler
 
+    /// Kayıt etkin profile eklenir.
     func addTransaction(isIncome: Bool, amount: Double, category: WatchCategory) {
         let command = WatchCommand(
-            action: .addTransaction(isIncome: isIncome, amount: amount, categoryID: category.id, date: .now)
+            action: .addTransaction(
+                isIncome: isIncome,
+                amount: amount,
+                categoryID: category.id,
+                date: .now,
+                profileID: snapshot?.activeProfile?.id
+            )
         )
         send(command)
 
         guard var updated = snapshot else { return }
+        let entryCurrency = updated.entryCurrencyCode
         // Toplamlar ana para biriminde; kayıt başka birimdeyse kuru iPhone bilir.
-        if updated.entryCurrencyCode == updated.currencyCode {
-            if isIncome { updated.income += amount } else { updated.expense += amount }
-        }
+        let countsInTotals = entryCurrency == updated.currencyCode
         let item = WatchTransaction(
             id: command.id,
             title: category.name,
             amount: amount,
-            currencyCode: updated.entryCurrencyCode,
+            currencyCode: entryCurrency,
             isIncome: isIncome,
             date: .now,
             iconName: category.iconName,
             colorHex: category.colorHex
         )
-        updated.recent.insert(item, at: 0)
+        updated.updateActiveProfile { profile in
+            if countsInTotals {
+                if isIncome {
+                    profile.income += amount
+                    profile.todayIncome += amount
+                } else {
+                    profile.expense += amount
+                    profile.todayExpense += amount
+                }
+            }
+            profile.recent.insert(item, at: 0)
+        }
         apply(updated)
     }
 
@@ -65,11 +82,23 @@ final class WatchStore: NSObject {
         send(WatchCommand(action: .markPlannedPaymentPaid(paymentID: payment.id)))
 
         guard var updated = snapshot else { return }
-        updated.upcoming.removeAll { $0.id == payment.id }
-        if payment.currencyCode == updated.currencyCode {
-            updated.expense += payment.amount
+        let countsInTotals = payment.currencyCode == updated.currencyCode
+        updated.updateActiveProfile { profile in
+            profile.upcoming.removeAll { $0.id == payment.id }
+            if countsInTotals {
+                profile.expense += payment.amount
+                profile.todayExpense += payment.amount
+            }
         }
         apply(updated)
+    }
+
+    /// Profil hemen değişir (her profilin özeti zaten Watch'ta); seçim iPhone'a da iletilir.
+    func selectProfile(id: UUID) {
+        guard var updated = snapshot, updated.activeProfile?.id != id else { return }
+        updated.activeProfileID = id
+        apply(updated)
+        send(WatchCommand(action: .switchProfile(profileID: id)))
     }
 
     // MARK: - Gönderim

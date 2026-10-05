@@ -114,7 +114,7 @@ struct CategoryManagementView: View {
             }
         } header: {
             Label(
-                type == .income ? "Gelir Kategorileri" : "Gider Kategorileri",
+                type == .income ? L10n.text("Gelir Kategorileri") : L10n.text("Gider Kategorileri"),
                 systemImage: type.systemImage
             )
             .font(.caption)

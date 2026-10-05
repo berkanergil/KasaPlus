@@ -34,6 +34,7 @@ extension Date {
 
 /// Dashboard ve raporlarda kullanılan dönem seçimi.
 enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
+    case today
     case week
     case month
     case year
@@ -42,6 +43,7 @@ enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
+        case .today: return L10n.text("Bugün")
         case .week: return L10n.text("Hafta")
         case .month: return L10n.text("Ay")
         case .year: return L10n.text("Yıl")
@@ -51,6 +53,7 @@ enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
     /// Bu dönemin bir birim öncesi/sonrası için takvim bileşeni.
     var calendarComponent: Calendar.Component {
         switch self {
+        case .today: return .day
         case .week: return .weekOfYear
         case .month: return .month
         case .year: return .year
@@ -71,6 +74,15 @@ struct PeriodRange: Equatable, Sendable {
     /// Seçili dönem ve ofset için (0 = bu dönem, -1 = bir önceki dönem) aralık üretir.
     static func make(period: ReportPeriod, offset: Int, reference: Date = .now, calendar: Calendar = .turkish) -> PeriodRange {
         switch period {
+        case .today:
+            let anchor = calendar.date(byAdding: .day, value: offset, to: reference) ?? reference
+            let start = anchor.startOfDay(calendar)
+            return PeriodRange(
+                start: start,
+                end: start.endOfDay(calendar),
+                title: Formatters.relativeDayTitle(for: start, calendar: calendar)
+            )
+
         case .week:
             let anchor = calendar.date(byAdding: .weekOfYear, value: offset, to: reference) ?? reference
             let comps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: anchor)

@@ -1,6 +1,5 @@
 import SwiftUI
 import TipKit
-import Charts
 
 struct DashboardView: View {
 
@@ -26,6 +25,11 @@ struct DashboardView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Özet")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProfileSwitcherMenu()
+                }
+            }
             .refreshable {
                 await exchangeRates.refresh()
                 viewModel?.load()
@@ -161,11 +165,6 @@ struct DashboardView: View {
 
             // Yaklaşan planlı ödemeler
             upcomingPaymentsCard()
-
-            // Trend
-            if !viewModel.trend.isEmpty {
-                trendCard(viewModel)
-            }
         } trailing: {
             // Karşılaştırma
             if let comparison = viewModel.comparison {
@@ -221,53 +220,6 @@ struct DashboardView: View {
                 Text("\(viewModel.summary.transactionCount) işlem")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
-            }
-        }
-    }
-
-    private func trendCard(_ viewModel: DashboardViewModel) -> some View {
-        CardContainer {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Dönem Hareketi")
-                    .font(.subheadline.weight(.semibold))
-
-                Chart(viewModel.trend) { point in
-                    LineMark(
-                        x: .value("Tarih", point.date),
-                        y: .value("Tutar", point.income),
-                        series: .value("Seri", "Gelir")
-                    )
-                    .foregroundStyle(AppTheme.income)
-                    .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-
-                    LineMark(
-                        x: .value("Tarih", point.date),
-                        y: .value("Tutar", point.expense),
-                        series: .value("Seri", "Gider")
-                    )
-                    .foregroundStyle(AppTheme.expense)
-                    .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                }
-                .chartLegend(.hidden)
-                .chartYAxis {
-                    AxisMarks(position: .leading) { value in
-                        AxisGridLine()
-                        AxisValueLabel {
-                            if let amount = value.as(Double.self) {
-                                Text(CompactNumber.text(amount))
-                                    .font(.caption2)
-                            }
-                        }
-                    }
-                }
-                .frame(height: 150)
-
-                HStack(spacing: 16) {
-                    LegendDot(color: AppTheme.income, title: L10n.text("Gelir"))
-                    LegendDot(color: AppTheme.expense, title: L10n.text("Gider"))
-                }
             }
         }
     }

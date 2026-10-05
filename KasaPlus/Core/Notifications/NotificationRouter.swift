@@ -26,6 +26,10 @@ final class NotificationRouter {
 
     /// Erteleme yaprağının açılacağı ödeme.
     var postponeRequestID: UUID?
+    /// Bildirime dokunulunca düzenleme ekranı açılacak ödeme.
+    var openRequestID: UUID?
+    /// Ödemenin ait olduğu, geçilmesi gereken profil.
+    var requestedProfileID: UUID?
     /// Planlanan ödemeler sekmesine geçilmesi istendi mi?
     var shouldOpenPlannedPayments = false
     /// Arka planda yapılan işlemin kullanıcıya gösterilecek sonucu.
@@ -50,11 +54,14 @@ final class NotificationRouter {
             markPaid(paymentID: paymentID)
 
         case PlannedPaymentNotifications.postponeActionIdentifier:
+            requestedProfileID = profileID(of: paymentID, userInfo: userInfo)
             shouldOpenPlannedPayments = true
             postponeRequestID = paymentID
 
         case UNNotificationDefaultActionIdentifier:
+            requestedProfileID = profileID(of: paymentID, userInfo: userInfo)
             shouldOpenPlannedPayments = true
+            openRequestID = paymentID
 
         default:
             break
@@ -82,8 +89,29 @@ final class NotificationRouter {
         }
     }
 
+    /// Ödemenin şu anki profili; kayıt bulunamazsa bildirimdeki bilgi kullanılır
+    /// (ödeme bildirim kurulduktan sonra başka profile taşınmış olabilir).
+    private func profileID(of paymentID: UUID, userInfo: [AnyHashable: Any]) -> UUID? {
+        if let container = NotificationContainer.shared {
+            var descriptor = FetchDescriptor<PlannedPayment>(predicate: #Predicate { $0.id == paymentID })
+            descriptor.fetchLimit = 1
+            if let profileID = (try? container.mainContext.fetch(descriptor).first)?.profileID {
+                return profileID
+            }
+        }
+        return (userInfo[PlannedPaymentNotifications.profileIDKey] as? String).flatMap(UUID.init(uuidString:))
+    }
+
     func clearPostponeRequest() {
         postponeRequestID = nil
+    }
+
+    func clearOpenRequest() {
+        openRequestID = nil
+    }
+
+    func clearProfileRequest() {
+        requestedProfileID = nil
     }
 
     func clearMessage() {

@@ -93,6 +93,10 @@ final class PlannedPayment {
     var bankID: UUID?
     var note: String?
 
+    /// Kaydın ait olduğu profil (`Profile.id`). Profil desteğinden önceki kayıtlarda
+    /// `nil` gelir; `ProfileMigrator` bunları ilk profile atar.
+    var profileID: UUID?
+
     /// `PlannedPaymentStatus.rawValue`
     var statusRaw: String = ""
     /// Ödendi olarak işaretlendiğinde oluşturulan gider işleminin kimliği
@@ -129,6 +133,7 @@ final class PlannedPayment {
         paymentMethod: PaymentMethod = .bankTransfer,
         bankID: UUID? = nil,
         note: String? = nil,
+        profileID: UUID? = nil,
         status: PlannedPaymentStatus = .pending,
         paidTransactionID: UUID? = nil,
         paidAt: Date? = nil,
@@ -152,6 +157,7 @@ final class PlannedPayment {
         self.paymentMethodRaw = paymentMethod.rawValue
         self.bankID = bankID
         self.note = note
+        self.profileID = profileID
         self.statusRaw = status.rawValue
         self.paidTransactionID = paidTransactionID
         self.paidAt = paidAt

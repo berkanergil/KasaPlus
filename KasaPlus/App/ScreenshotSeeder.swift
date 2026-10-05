@@ -6,7 +6,8 @@ import SwiftData
 ///
 /// Uygulama `-KasaPlusScreenshotData` açılış parametresiyle başlatılınca örnek bir
 /// kullanıcıyla oturum açılır, o kullanıcının verisi silinip gerçekçi bir ay
-/// (kategoriler, işlemler, planlı ödemeler) yeniden kurulur.
+/// (kategoriler, işlemler, planlı ödemeler) iki profille ("Kişisel", "İş")
+/// yeniden kurulur.
 /// `-KasaPlusScreenshotSignIn` ise giriş ekranını geliştirici düğmesi olmadan açar.
 @MainActor
 enum ScreenshotSeeder {
@@ -29,6 +30,13 @@ enum ScreenshotSeeder {
         try? session.categoryRepository.seedDefaultsIfNeeded()
         session.reloadLookups()
 
+        // Profiller: otomatik "Kişisel" + "İş"
+        session.refreshProfilesAfterSync()
+        session.saveProfile(ProfileDraft(name: L10n.text("İş")))
+        guard let personalID = session.profiles.first?.id,
+              let businessID = session.profiles.last?.id, personalID != businessID else { return }
+        session.selectProfile(id: personalID)
+
         // Kategoriler
         let expense: [(String, String, String)] = [
             ("Market", "cart.fill", "#46A758"),
@@ -41,8 +49,17 @@ enum ScreenshotSeeder {
         let income: [(String, String, String)] = [
             ("Maaş", "banknote.fill", "#12A594"),
             ("Serbest İş", "star.fill", "#3E63DD"),
+            ("Satış", "bag.fill", "#30A46C"),
+        ]
+        // İş profilinde kullanılan ek gider kategorileri (kategoriler profiller arasında ortaktır)
+        let businessExpense: [(String, String, String)] = [
+            ("Tedarikçi", "shippingbox.fill", "#A18072"),
+            ("Personel", "person.2.fill", "#D6409F"),
         ]
         for (name, icon, color) in expense {
+            session.saveCategory(CategoryDraft(id: nil, name: name, iconName: icon, colorHex: color, type: .expense))
+        }
+        for (name, icon, color) in businessExpense {
             session.saveCategory(CategoryDraft(id: nil, name: name, iconName: icon, colorHex: color, type: .expense))
         }
         for (name, icon, color) in income {
@@ -87,7 +104,26 @@ enum ScreenshotSeeder {
             ("Restoran", 1_730, 21, .expense, .creditCard),
             ("Serbest İş", 5_000, 24, .income, .bankTransfer),
         ]
-        for (items, offset) in [(thisMonth, 0), (lastMonth, -1)] {
+        // İş profili: dükkân gelir ve giderleri
+        let businessThisMonth: [(String, Double, Int, TransactionType, PaymentMethod)] = [
+            ("Satış", 64_000, 2, .income, .bankTransfer),
+            ("Tedarikçi", 23_500, 4, .expense, .bankTransfer),
+            ("Kira", 18_000, 5, .expense, .bankTransfer),
+            ("Personel", 21_000, 15, .expense, .bankTransfer),
+            ("Satış", 38_500, 16, .income, .creditCard),
+            ("Faturalar", 2_900, 19, .expense, .bankTransfer),
+        ]
+        let businessLastMonth: [(String, Double, Int, TransactionType, PaymentMethod)] = [
+            ("Satış", 91_000, 3, .income, .bankTransfer),
+            ("Tedarikçi", 31_000, 6, .expense, .bankTransfer),
+            ("Kira", 18_000, 5, .expense, .bankTransfer),
+            ("Personel", 21_000, 15, .expense, .bankTransfer),
+        ]
+        let groups = [
+            (thisMonth, 0, personalID), (lastMonth, -1, personalID),
+            (businessThisMonth, 0, businessID), (businessLastMonth, -1, businessID),
+        ]
+        for (items, offset, profileID) in groups {
             for (name, amount, dayOfMonth, type, method) in items {
                 session.saveTransaction(TransactionDraft(
                     amount: amount,
@@ -97,19 +133,22 @@ enum ScreenshotSeeder {
                     paymentMethod: method,
                     categoryID: category(name),
                     bankID: session.banks.first?.id,
-                    note: ""
+                    note: "",
+                    profileID: profileID
                 ))
             }
         }
 
         // Yaklaşan planlı ödemeler
-        let planned: [(String, Double, Int, String)] = [
-            ("Kredi kartı ekstresi", 8_750, 2, "Faturalar"),
-            ("İnternet", 620, 5, "Faturalar"),
-            ("Kira", 15_000, 8, "Kira"),
-            ("Site aidatı", 1_200, 12, "Kira"),
+        let planned: [(String, Double, Int, String, UUID)] = [
+            ("Kredi kartı ekstresi", 8_750, 2, "Faturalar", personalID),
+            ("İnternet", 620, 5, "Faturalar", personalID),
+            ("Kira", 15_000, 8, "Kira", personalID),
+            ("Site aidatı", 1_200, 12, "Kira", personalID),
+            ("Dükkân kirası", 18_000, 4, "Kira", businessID),
+            ("Tedarikçi çeki", 27_500, 10, "Tedarikçi", businessID),
         ]
-        for (title, amount, daysAhead, categoryName) in planned {
+        for (title, amount, daysAhead, categoryName, profileID) in planned {
             let base = calendar.date(byAdding: .day, value: daysAhead, to: today) ?? today
             session.savePlannedPayment(PlannedPaymentDraft(
                 title: title,
@@ -120,7 +159,8 @@ enum ScreenshotSeeder {
                 paymentMethod: .bankTransfer,
                 bankID: session.banks.first?.id,
                 note: "",
-                reminderEnabled: true
+                reminderEnabled: true,
+                profileID: profileID
             ))
         }
     }
@@ -134,6 +174,9 @@ enum ScreenshotSeeder {
             context.delete(item)
         }
         for item in (try? context.fetch(FetchDescriptor<Category>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
+            context.delete(item)
+        }
+        for item in (try? context.fetch(FetchDescriptor<Profile>(predicate: #Predicate { $0.userID == userID }))) ?? [] {
             context.delete(item)
         }
         try? context.save()

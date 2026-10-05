@@ -67,8 +67,27 @@ struct PlannedPaymentsTip: Tip {
 /// Raporlar: en az bir kayıt varken ilk girişte.
 struct ReportsTip: Tip {
     var title: Text { Text("Dönemleri karşılaştır") }
-    var message: Text? { Text("Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.") }
+    var message: Text? { Text("Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.") }
     var image: Image? { Image(systemName: "chart.pie.fill") }
+}
+
+/// Özet: profil menüsü. Kullanıcı ilk kaydını ekledikten sonra gösterilir;
+/// profil eklenince ya da değiştirilince bir daha çıkmaz.
+struct ProfileTip: Tip {
+    var title: Text { Text("İşini ve kişisel harcamanı ayır") }
+    var message: Text? { Text("Buradan \"İş\" gibi yeni bir profil ekle; kayıtlar ve raporlar profile göre ayrı tutulur.") }
+    var image: Image? { Image(systemName: "person.2.fill") }
+
+    var rules: [Rule] {
+        #Rule(FirstEntryTip.$hasAddedEntry) { $0 == true }
+    }
+}
+
+/// Kayıt ekleme: birden çok kaydı tek seferde girme. Satır eklenince bir daha çıkmaz.
+struct MultiEntryTip: Tip {
+    var title: Text { Text("Hepsini tek seferde gir") }
+    var message: Text? { Text("\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet.") }
+    var image: Image? { Image(systemName: "list.bullet.rectangle.portrait") }
 }
 
 /// Ayarlar: eşlenmiş bir Apple Watch varsa.

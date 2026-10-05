@@ -28,6 +28,7 @@ final class ReportsViewModel {
 
     var comparisonLabel: String {
         switch period {
+        case .today: return L10n.text("Dün")
         case .week: return L10n.text("Geçen hafta")
         case .month: return L10n.text("Geçen ay")
         case .year: return L10n.text("Geçen yıl")
@@ -36,6 +37,7 @@ final class ReportsViewModel {
 
     var trendGranularityLabel: String {
         switch period {
+        case .today: return L10n.text("Saatlik kırılım")
         case .week: return L10n.text("Günlük kırılım")
         case .month: return L10n.text("Günlük kırılım")
         case .year: return L10n.text("Aylık kırılım")

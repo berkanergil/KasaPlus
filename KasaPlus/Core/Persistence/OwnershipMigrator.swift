@@ -23,13 +23,18 @@ enum OwnershipMigrator {
             predicate: #Predicate { $0.userID == oldUserID }
         )
 
+        let profileDescriptor = FetchDescriptor<Profile>(
+            predicate: #Predicate { $0.userID == oldUserID }
+        )
+
         let transactions = (try? context.fetch(transactionDescriptor)) ?? []
         let categories = (try? context.fetch(categoryDescriptor)) ?? []
         let banks = (try? context.fetch(bankDescriptor)) ?? []
         let plannedPayments = (try? context.fetch(plannedDescriptor)) ?? []
+        let profiles = (try? context.fetch(profileDescriptor)) ?? []
 
         guard !transactions.isEmpty || !categories.isEmpty
-                || !banks.isEmpty || !plannedPayments.isEmpty else { return }
+                || !banks.isEmpty || !plannedPayments.isEmpty || !profiles.isEmpty else { return }
 
         let now = Date()
         for item in transactions {
@@ -48,6 +53,11 @@ enum OwnershipMigrator {
             item.syncedAt = nil
         }
         for item in plannedPayments {
+            item.userID = newUserID
+            item.updatedAt = now
+            item.syncedAt = nil
+        }
+        for item in profiles {
             item.userID = newUserID
             item.updatedAt = now
             item.syncedAt = nil

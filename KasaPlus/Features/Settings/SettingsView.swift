@@ -13,6 +13,7 @@ struct SettingsView: View {
 
     @State private var isCategoryManagerPresented = false
     @State private var isBankManagerPresented = false
+    @State private var isProfileManagerPresented = false
 
     var body: some View {
         NavigationStack {
@@ -35,6 +36,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $isBankManagerPresented) {
                 BankManagementView()
+            }
+            .sheet(isPresented: $isProfileManagerPresented) {
+                ProfileManagementView()
             }
             .task { await notifications.refreshAuthorizationStatus() }
         }
@@ -135,6 +139,17 @@ struct SettingsView: View {
     private var managementSection: some View {
         Section {
             Button {
+                isProfileManagerPresented = true
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Profiller"),
+                    systemImage: "person.2",
+                    tint: .orange,
+                    value: "\(session.profiles.count)"
+                )
+            }
+
+            Button {
                 isCategoryManagerPresented = true
             } label: {
                 SettingsDisclosureRow(
@@ -164,8 +179,7 @@ struct SettingsView: View {
 
     private var currencySection: some View {
         Section {
-            // `.navigationLink` stili: uzun para birimi adları satıra sığmadığında
-            // alt ekrana taşınır — satır taşması olmaz.
+            // Ayrı sayfa yerine yerinde açılan menü.
             Picker(selection: Binding(
                 get: { settings.mainCurrency },
                 set: { settings.mainCurrency = $0 }
@@ -180,7 +194,7 @@ struct SettingsView: View {
                     tint: AppTheme.accent
                 )
             }
-            .pickerStyle(.navigationLink)
+            .pickerStyle(.menu)
 
             Picker(selection: Binding(
                 get: { settings.defaultEntryCurrency },
@@ -196,7 +210,7 @@ struct SettingsView: View {
                     tint: AppTheme.accent
                 )
             }
-            .pickerStyle(.navigationLink)
+            .pickerStyle(.menu)
 
             Button {
                 Task { await exchangeRates.refresh() }
@@ -245,7 +259,7 @@ struct SettingsView: View {
                     tint: AppTheme.accent
                 )
             }
-            .pickerStyle(.navigationLink)
+            .pickerStyle(.menu)
 
             Picker(selection: Binding(
                 get: { settings.language },
@@ -261,7 +275,7 @@ struct SettingsView: View {
                     tint: AppTheme.accent
                 )
             }
-            .pickerStyle(.navigationLink)
+            .pickerStyle(.menu)
         } header: {
             Text("Görünüm")
         }

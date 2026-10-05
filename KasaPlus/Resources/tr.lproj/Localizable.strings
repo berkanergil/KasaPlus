@@ -87,7 +87,6 @@
 /* Dashboard and reports */
 "Net Bakiye" = "Net Bakiye";
 "Yaklaşan Ödemeler" = "Yaklaşan Ödemeler";
-"Dönem Hareketi" = "Dönem Hareketi";
 "En Çok Harcama" = "En Çok Harcama";
 "Son İşlemler" = "Son İşlemler";
 "Toplam" = "Toplam";
@@ -346,7 +345,6 @@
 "Kategorileri düzenle" = "Kategorileri düzenle";
 "Bu türde kategori yok. Eklemek için dokunun." = "Bu türde kategori yok. Eklemek için dokunun.";
 "Gider kategorisi yok. Eklemek için dokunun." = "Gider kategorisi yok. Eklemek için dokunun.";
-"Kategori bulunamadı. Eklemek için dokunun." = "Kategori bulunamadı. Eklemek için dokunun.";
 
 /* Hesap silme (Guideline 5.1.1(v)) */
 "Hesabı sil" = "Hesabı sil";
@@ -414,6 +412,47 @@
 "Faturalarını unutma" = "Faturalarını unutma";
 "Kira, kredi kartı, aidat… Buraya ekle; vadeden önce hatırlatalım, bildirimden \"Ödedim\" diyerek gidere çevir." = "Kira, kredi kartı, aidat… Buraya ekle; vadeden önce hatırlatalım, bildirimden \"Ödedim\" diyerek gidere çevir.";
 "Dönemleri karşılaştır" = "Dönemleri karşılaştır";
-"Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.";
 "Kasa+ saatinde de var" = "Kasa+ saatinde de var";
 "Apple Watch'tan kayıt ekle; bakiyeni görmek için kadranına Kasa+ komplikasyonunu ekle." = "Apple Watch'tan kayıt ekle; bakiyeni görmek için kadranına Kasa+ komplikasyonunu ekle.";
+
+/* Profiller, çoklu giriş ve "Bugün" dönemi */
+"Kişisel" = "Kişisel";
+"İş" = "İş";
+"Profiller" = "Profiller";
+"Yeni profil" = "Yeni profil";
+"Profili yeniden adlandır" = "Profili yeniden adlandır";
+"Örn. İş" = "Örn. İş";
+"%@ profilini sil" = "%@ profilini sil";
+"İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın." = "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın.";
+"%lld kayıt" = "%lld kayıt";
+"Bu profilde kayıt yok." = "Bu profilde kayıt yok.";
+"Bu profilde %lld kayıt (işlem ve planlı ödeme) var. Bu kayıtlara ne olsun?" = "Bu profilde %lld kayıt (işlem ve planlı ödeme) var. Bu kayıtlara ne olsun?";
+"Kayıtları %@ profiline taşı" = "Kayıtları %@ profiline taşı";
+"Profili ve kayıtlarını sil" = "Profili ve kayıtlarını sil";
+"Profili sil" = "Profili sil";
+"Profilleri yönet" = "Profilleri yönet";
+"Profil: %@" = "Profil: %@";
+"Son kalan profil silinemez." = "Son kalan profil silinemez.";
+"İşini ve kişisel harcamanı ayır" = "İşini ve kişisel harcamanı ayır";
+"Buradan \"İş\" gibi yeni bir profil ekle; kayıtlar ve raporlar profile göre ayrı tutulur." = "Buradan \"İş\" gibi yeni bir profil ekle; kayıtlar ve raporlar profile göre ayrı tutulur.";
+"Hepsini tek seferde gir" = "Hepsini tek seferde gir";
+"\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet." = "\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet.";
+"Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.";
+"Düne göre" = "Düne göre";
+"Saatlik kırılım" = "Saatlik kırılım";
+"Satır ekle" = "Satır ekle";
+"Satırı sil" = "Satırı sil";
+"Sonraki" = "Sonraki";
+"Ayrıntılar" = "Ayrıntılar";
+"Kayıt %lld" = "Kayıt %lld";
+"Tutar ve kategori gerekli" = "Tutar ve kategori gerekli";
+"Kategori seçin" = "Kategori seçin";
+"%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin." = "%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin.";
+"Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun." = "Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun.";
+"Gelir kategorileri" = "Gelir kategorileri";
+"Gider kategorileri" = "Gider kategorileri";
+"Kullanımda" = "Kullanımda";
+"Notlarda ara" = "Notlarda ara";
+"1 filtre etkin" = "1 filtre etkin";
+"Gelir Kategorileri" = "Gelir Kategorileri";
+"Gider Kategorileri" = "Gider Kategorileri";

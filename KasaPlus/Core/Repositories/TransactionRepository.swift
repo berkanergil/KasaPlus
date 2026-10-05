@@ -54,6 +54,9 @@ struct TransactionDraft: Equatable, Sendable {
     var isRecurring: Bool
     var recurrenceFrequency: RecurrenceFrequency
     var recurrenceEndDate: Date
+    /// Kaydın yazılacağı profil. `nil` ise deponun etkin profili kullanılır
+    /// (düzenlemede kayıt kendi profilinde kalır).
+    var profileID: UUID?
 
     static func empty(
         type: TransactionType = .expense,
@@ -88,7 +91,8 @@ struct TransactionDraft: Equatable, Sendable {
         note: String,
         isRecurring: Bool = false,
         recurrenceFrequency: RecurrenceFrequency = .monthly,
-        recurrenceEndDate: Date? = nil
+        recurrenceEndDate: Date? = nil,
+        profileID: UUID? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -104,6 +108,7 @@ struct TransactionDraft: Equatable, Sendable {
         self.recurrenceEndDate = recurrenceEndDate
             ?? Calendar.turkish.date(byAdding: .year, value: 1, to: date)
             ?? date
+        self.profileID = profileID
     }
 
     init(transaction: FinanceTransaction) {
@@ -121,6 +126,7 @@ struct TransactionDraft: Equatable, Sendable {
         self.recurrenceEndDate = transaction.recurrenceEndDate
             ?? Calendar.turkish.date(byAdding: .year, value: 1, to: transaction.date)
             ?? transaction.date
+        self.profileID = transaction.profileID
     }
 
     var isValid: Bool {
@@ -138,11 +144,13 @@ struct TransactionDraft: Equatable, Sendable {
 enum RepositoryError: LocalizedError {
     case invalidDraft
     case notFound
+    case lastProfile
 
     var errorDescription: String? {
         switch self {
         case .invalidDraft: return L10n.text("Kayıt eksik. Tutar ve kategori zorunludur.")
         case .notFound: return L10n.text("Kayıt bulunamadı.")
+        case .lastProfile: return L10n.text("Son kalan profil silinemez.")
         }
     }
 }
@@ -153,9 +161,15 @@ enum RepositoryError: LocalizedError {
 /// protokolü bilir; veri kaynağı değişse bile etkilenmezler (PRD 7.2).
 @MainActor
 protocol TransactionRepositoryProtocol: AnyObject {
+    /// Sorguların ve yeni kayıtların bağlı olduğu profil. `nil`: tüm profiller.
+    var scope: ProfileScope? { get set }
     func fetch(_ filter: TransactionFilter) throws -> [FinanceTransaction]
+    /// Etkin profilden bağımsız olarak verilen profilin kayıtları (ör. Watch özeti).
+    func fetch(_ filter: TransactionFilter, in scope: ProfileScope?) throws -> [FinanceTransaction]
     func transaction(id: UUID) throws -> FinanceTransaction?
     @discardableResult func save(_ draft: TransactionDraft) throws -> FinanceTransaction
+    /// Birden çok kaydı tek seferde kaydeder; biri geçersizse hiçbiri kaydedilmez.
+    func saveAll(_ drafts: [TransactionDraft]) throws
     func delete(id: UUID) throws
     func earliestTransactionDate() throws -> Date?
 }
@@ -166,13 +180,19 @@ protocol TransactionRepositoryProtocol: AnyObject {
 final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
     private let context: ModelContext
     private let userID: String
+    var scope: ProfileScope?
 
-    init(context: ModelContext, userID: String) {
+    init(context: ModelContext, userID: String, scope: ProfileScope? = nil) {
         self.context = context
         self.userID = userID
+        self.scope = scope
     }
 
     func fetch(_ filter: TransactionFilter) throws -> [FinanceTransaction] {
+        try fetch(filter, in: scope)
+    }
+
+    func fetch(_ filter: TransactionFilter, in scope: ProfileScope?) throws -> [FinanceTransaction] {
         // Tarih aralığı sorguya, diğer kriterler bellekte uygulanır:
         // günlük kullanımda kayıt sayısı küçüktür ve #Predicate'in sınırlarına takılmayız.
         let currentUserID = userID
@@ -200,7 +220,7 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         }
 
         let results = try context.fetch(descriptor)
-        return results.filter { matches($0, filter: filter) }
+        return results.filter { (scope?.contains($0.profileID) ?? true) && matches($0, filter: filter) }
     }
 
     private func matches(_ item: FinanceTransaction, filter: TransactionFilter) -> Bool {
@@ -226,6 +246,27 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
 
     @discardableResult
     func save(_ draft: TransactionDraft) throws -> FinanceTransaction {
+        let item = try apply(draft)
+        try context.save()
+        return item
+    }
+
+    func saveAll(_ drafts: [TransactionDraft]) throws {
+        guard drafts.allSatisfy(\.isValid) else { throw RepositoryError.invalidDraft }
+        do {
+            for draft in drafts {
+                try apply(draft)
+            }
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Taslağı bağlama işler; kaydetmeyi çağıran yapar.
+    @discardableResult
+    private func apply(_ draft: TransactionDraft) throws -> FinanceTransaction {
         guard draft.isValid, let categoryID = draft.categoryID else {
             throw RepositoryError.invalidDraft
         }
@@ -243,6 +284,11 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
             existing.categoryID = categoryID
             existing.bankID = bankID
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
+            if let profileID = draft.profileID {
+                existing.profileID = profileID
+            } else if existing.profileID == nil {
+                existing.profileID = scope?.profileID
+            }
             updateRecurrence(on: existing, from: draft)
 
             // Tekil bir kayda sonradan tekrarlama eklenirse başlangıç tarihinden
@@ -261,7 +307,6 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
                 )
             }
             existing.updatedAt = .now
-            try context.save()
             return existing
         }
 
@@ -291,7 +336,6 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
                 recurrenceGroupID: recurrenceGroupID
             ))
         }
-        try context.save()
         return item
     }
 
@@ -323,6 +367,7 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
             categoryID: categoryID,
             bankID: bankID,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
+            profileID: draft.profileID ?? scope?.profileID,
             recurrenceGroupID: recurrenceGroupID,
             recurrenceFrequency: draft.isRecurring ? draft.recurrenceFrequency : nil,
             recurrenceEndDate: draft.isRecurring ? draft.recurrenceEndDate : nil,

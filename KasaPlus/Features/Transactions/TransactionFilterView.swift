@@ -1,90 +1,85 @@
 import SwiftUI
 
-/// Tarih aralığı, kategori, tür ve ödeme yöntemi filtreleri (PRD 5.3).
-struct TransactionFilterView: View {
+/// Tür, ödeme yöntemi, banka ve kategori filtreleri (PRD 5.3).
+///
+/// Ayrı bir sayfa yerine yerinde açılan menüdür; seçimler anında uygulanır ve
+/// menü birden çok seçim için açık kalır.
+struct TransactionFilterMenu: View {
 
     @Bindable var viewModel: TransactionListViewModel
 
     @Environment(AppSession.self) private var session
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Tür") {
-                    ForEach(TransactionType.allCases) { type in
-                        MultiSelectRow(
-                            title: type.title,
-                            systemImage: type.systemImage,
-                            tint: type.tintColor,
-                            isOn: binding(for: type)
-                        )
+        Menu {
+            Section("Tür") {
+                ForEach(TransactionType.allCases) { type in
+                    Toggle(isOn: binding(for: type)) {
+                        Label(type.title, systemImage: type.systemImage)
                     }
                 }
+            }
 
-                Section("Ödeme Yöntemi") {
-                    ForEach(PaymentMethod.allCases) { method in
-                        MultiSelectRow(
-                            title: method.title,
-                            systemImage: method.systemImage,
-                            tint: AppTheme.accent,
-                            isOn: binding(for: method)
-                        )
+            Menu {
+                ForEach(PaymentMethod.allCases) { method in
+                    Toggle(isOn: binding(for: method)) {
+                        Label(method.title, systemImage: method.systemImage)
                     }
                 }
+            } label: {
+                Label(submenuTitle(L10n.text("Ödeme Yöntemi"), count: viewModel.filter.paymentMethods.count), systemImage: "creditcard")
+            }
 
-                Section("Bankalar") {
-                    if session.banks.isEmpty {
-                        Text("Kayıtlı banka yok.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(session.banks) { bank in
-                            MultiSelectRow(
-                                title: bank.name,
-                                systemImage: "building.columns",
-                                tint: AppTheme.accent,
-                                isOn: bankBinding(for: bank.id)
-                            )
+            Menu {
+                if session.banks.isEmpty {
+                    Text("Kayıtlı banka yok.")
+                }
+                ForEach(session.banks) { bank in
+                    Toggle(bank.name, isOn: bankBinding(for: bank.id))
+                }
+            } label: {
+                Label(submenuTitle(L10n.text("Bankalar"), count: viewModel.filter.bankIDs.count), systemImage: "building.columns")
+            }
+
+            Menu {
+                if session.categories.isEmpty {
+                    Text("Kategori bulunamadı.")
+                }
+                ForEach(TransactionType.allCases) { type in
+                    Section(type == .income ? L10n.text("Gelir kategorileri") : L10n.text("Gider kategorileri")) {
+                        ForEach(session.categories(for: type)) { category in
+                            Toggle(isOn: binding(for: category.id)) {
+                                Label {
+                                    Text(category.name)
+                                } icon: {
+                                    CategoryMenuIcon(iconName: category.iconName, colorHex: category.colorHex)
+                                }
+                            }
                         }
                     }
                 }
+            } label: {
+                Label(submenuTitle(L10n.text("Kategoriler"), count: viewModel.filter.categoryIDs.count), systemImage: "square.grid.2x2")
+            }
 
-                Section {
-                    if session.categories.isEmpty {
-                        CategoryEmptyRow(message: "Kategori bulunamadı. Eklemek için dokunun.")
-                    } else {
-                        ForEach(session.categories) { category in
-                            MultiSelectRow(
-                                title: category.name,
-                                systemImage: category.iconName,
-                                tint: Color(hex: category.colorHex),
-                                isOn: binding(for: category.id)
-                            )
-                        }
-                    }
-                } header: {
-                    CategorySectionHeader(title: "Kategoriler")
-                }
-
+            if viewModel.filter.isActive {
                 Section {
                     Button("Tüm filtreleri temizle", role: .destructive) {
                         viewModel.resetFilter()
                     }
-                    .disabled(!viewModel.filter.isActive)
                 }
             }
-            .navigationTitle("Filtrele")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Uygula") {
-                        viewModel.load()
-                        dismiss()
-                    }
-                    .fontWeight(.semibold)
-                }
-            }
+        } label: {
+            Image(systemName: viewModel.filter.isActive
+                  ? "line.3.horizontal.decrease.circle.fill"
+                  : "line.3.horizontal.decrease.circle")
         }
+        .menuActionDismissBehavior(.disabled)
+        .accessibilityLabel("Filtrele")
+    }
+
+    private func submenuTitle(_ title: String, count: Int) -> String {
+        count == 0 ? title : "\(title) (\(count))"
     }
 
     // MARK: - Binding yardımcıları
@@ -123,33 +118,5 @@ struct TransactionFilterView: View {
                 if isOn { viewModel.filter.categoryIDs.insert(categoryID) } else { viewModel.filter.categoryIDs.remove(categoryID) }
             }
         )
-    }
-}
-
-private struct MultiSelectRow: View {
-    let title: String
-    let systemImage: String
-    let tint: Color
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button {
-            isOn.toggle()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(tint)
-                    .frame(width: 24)
-                Text(title)
-                    .foregroundStyle(.primary)
-                Spacer()
-                if isOn {
-                    Image(systemName: "checkmark")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(AppTheme.accent)
-                }
-            }
-        }
-        .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
     }
 }

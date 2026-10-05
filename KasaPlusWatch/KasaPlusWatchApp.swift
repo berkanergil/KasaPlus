@@ -27,8 +27,8 @@ struct ContentView: View {
             if let snapshot = store.snapshot, snapshot.isSignedIn {
                 TabView {
                     SummaryPage(snapshot: snapshot)
-                    UpcomingPage(payments: snapshot.upcoming)
-                    RecentPage(transactions: snapshot.recent)
+                    UpcomingPage(payments: snapshot.activeProfile?.upcoming ?? [])
+                    RecentPage(transactions: snapshot.activeProfile?.recent ?? [])
                 }
                 .tabViewStyle(.verticalPage)
             } else {

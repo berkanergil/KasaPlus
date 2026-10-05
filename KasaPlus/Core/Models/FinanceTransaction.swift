@@ -29,6 +29,10 @@ final class FinanceTransaction {
 
     var note: String?
 
+    /// Kaydın ait olduğu profil (`Profile.id`). Profil desteğinden önceki kayıtlarda
+    /// `nil` gelir; `ProfileMigrator` bunları ilk profile atar.
+    var profileID: UUID?
+
     /// Aynı tekrar planından üretilen kayıtları birbirine bağlar.
     var recurrenceGroupID: UUID?
     /// `RecurrenceFrequency.rawValue`
@@ -59,6 +63,7 @@ final class FinanceTransaction {
         categoryID: UUID,
         bankID: UUID? = nil,
         note: String? = nil,
+        profileID: UUID? = nil,
         recurrenceGroupID: UUID? = nil,
         recurrenceFrequency: RecurrenceFrequency? = nil,
         recurrenceEndDate: Date? = nil,
@@ -77,6 +82,7 @@ final class FinanceTransaction {
         self.categoryID = categoryID
         self.bankID = bankID
         self.note = note
+        self.profileID = profileID
         self.recurrenceGroupID = recurrenceGroupID
         self.recurrenceFrequencyRaw = recurrenceFrequency?.rawValue
         self.recurrenceEndDate = recurrenceEndDate

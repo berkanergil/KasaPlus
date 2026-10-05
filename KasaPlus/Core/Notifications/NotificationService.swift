@@ -63,7 +63,13 @@ final class NotificationService {
     /// Verilen planlanan ödemeler için tüm hatırlatmaları **baştan** kurar.
     /// Önce mevcut "planned-payment-" istekleri temizlenir; böylece silinen veya
     /// ertelenen kayıtların eski bildirimleri kalmaz.
-    func reschedule(payments: [PlannedPayment], categoryName: @escaping (UUID) -> String?) async {
+    /// `profileName` birden çok profil varken profil adını döner (başlıkta "İş · Kira").
+    func reschedule(
+        payments: [PlannedPayment],
+        categoryName: @escaping (UUID) -> String?,
+        profileName: @escaping (UUID?) -> String? = { _ in nil },
+        fallbackProfileID: UUID? = nil
+    ) async {
         await refreshAuthorizationStatus()
 
         let pending = await center.pendingNotificationRequests()
@@ -93,6 +99,9 @@ final class NotificationService {
 
         for payment in scheduling {
             let name = categoryName(payment.categoryID)
+            let profile = profileName(payment.profileID)
+            // Profili atanmamış eski kayıtlar ilk profile aittir.
+            let profileID = payment.profileID ?? fallbackProfileID
 
             for stage in PlannedPaymentNotifications.Stage.allCases {
                 guard let fireDate = calendar.date(
@@ -102,10 +111,14 @@ final class NotificationService {
                 ), fireDate > now else { continue }
 
                 let content = UNMutableNotificationContent()
-                content.title = PlannedPaymentNotifications.title(for: stage, payment: payment)
+                content.title = PlannedPaymentNotifications.title(for: stage, payment: payment, profileName: profile)
                 content.body = PlannedPaymentNotifications.body(for: stage, payment: payment, categoryName: name)
                 content.sound = .default
-                content.userInfo = [PlannedPaymentNotifications.paymentIDKey: payment.id.uuidString]
+                var userInfo = [PlannedPaymentNotifications.paymentIDKey: payment.id.uuidString]
+                if let profileID {
+                    userInfo[PlannedPaymentNotifications.profileIDKey] = profileID.uuidString
+                }
+                content.userInfo = userInfo
                 // Aksiyon butonları yalnızca vade günü bildiriminde gösterilir.
                 if stage == .due {
                     content.categoryIdentifier = PlannedPaymentNotifications.categoryIdentifier

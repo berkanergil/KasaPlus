@@ -228,7 +228,7 @@ struct ReportsView: View {
                 Chart {
                     ForEach(viewModel.trend) { point in
                         BarMark(
-                            x: .value("Dönem", point.date, unit: viewModel.period == .year ? .month : .day),
+                            x: .value("Dönem", point.date, unit: chartUnit(for: viewModel.period)),
                             y: .value("Tutar", point.income)
                         )
                         .position(by: .value("Tür", "Gelir"))
@@ -236,7 +236,7 @@ struct ReportsView: View {
                         .cornerRadius(3)
 
                         BarMark(
-                            x: .value("Dönem", point.date, unit: viewModel.period == .year ? .month : .day),
+                            x: .value("Dönem", point.date, unit: chartUnit(for: viewModel.period)),
                             y: .value("Tutar", point.expense)
                         )
                         .position(by: .value("Tür", "Gider"))
@@ -276,8 +276,17 @@ struct ReportsView: View {
         }
     }
 
+    private func chartUnit(for period: ReportPeriod) -> Calendar.Component {
+        switch period {
+        case .today: return .hour
+        case .week, .month: return .day
+        case .year: return .month
+        }
+    }
+
     private func xAxisLabel(for date: Date, period: ReportPeriod) -> String {
         switch period {
+        case .today: return Formatters.hour.string(from: date)
         case .week: return Formatters.weekdayShort.string(from: date)
         case .month: return Formatters.shortDay.string(from: date)
         case .year: return Formatters.monthShort.string(from: date)

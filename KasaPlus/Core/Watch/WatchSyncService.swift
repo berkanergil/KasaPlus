@@ -128,38 +128,56 @@ final class WatchSyncService: NSObject {
 
         let builder = ReportBuilder(converter: converterProvider())
         let range = PeriodRange.make(period: .month, offset: 0)
+        let today = PeriodRange.make(period: .today, offset: 0)
         var filter = TransactionFilter()
         filter.dateRange = range.start ... range.end
-        let items = session.fetchTransactions(filter)
-        let summary = builder.summary(for: items)
 
         let fallbackIcon = "questionmark.circle"
         let fallbackColor = "#889096"
 
-        let upcoming = session.upcomingPlannedPayments(within: 30).prefix(8).map { payment in
-            let category = session.category(id: payment.categoryID)
-            return WatchPlannedPayment(
-                id: payment.id,
-                title: payment.title,
-                amount: payment.amount,
-                currencyCode: payment.currency.code,
-                dueDate: payment.dueDate,
-                iconName: category?.iconName ?? "calendar",
-                colorHex: category?.colorHex ?? fallbackColor
-            )
-        }
+        // Profil sayısı azdır; her birinin özeti ayrı hazırlanır.
+        let profiles = session.profiles.map { profile -> WatchProfile in
+            let scope = session.scope(for: profile.id)
+            let items = session.fetchTransactions(filter, in: scope)
+            let summary = builder.summary(for: items)
+            let todaySummary = builder.summary(for: items.filter { today.contains($0.date) })
 
-        let recent = items.sorted { $0.date > $1.date }.prefix(8).map { item in
-            let category = session.category(id: item.categoryID)
-            return WatchTransaction(
-                id: item.id,
-                title: category?.name ?? L10n.text("Silinmiş kategori"),
-                amount: item.amount,
-                currencyCode: item.currency.code,
-                isIncome: item.type == .income,
-                date: item.date,
-                iconName: category?.iconName ?? fallbackIcon,
-                colorHex: category?.colorHex ?? fallbackColor
+            let upcoming = session.upcomingPlannedPayments(within: 30, in: scope).prefix(8).map { payment in
+                let category = session.category(id: payment.categoryID)
+                return WatchPlannedPayment(
+                    id: payment.id,
+                    title: payment.title,
+                    amount: payment.amount,
+                    currencyCode: payment.currency.code,
+                    dueDate: payment.dueDate,
+                    iconName: category?.iconName ?? "calendar",
+                    colorHex: category?.colorHex ?? fallbackColor
+                )
+            }
+
+            let recent = items.sorted { $0.date > $1.date }.prefix(8).map { item in
+                let category = session.category(id: item.categoryID)
+                return WatchTransaction(
+                    id: item.id,
+                    title: category?.name ?? L10n.text("Silinmiş kategori"),
+                    amount: item.amount,
+                    currencyCode: item.currency.code,
+                    isIncome: item.type == .income,
+                    date: item.date,
+                    iconName: category?.iconName ?? fallbackIcon,
+                    colorHex: category?.colorHex ?? fallbackColor
+                )
+            }
+
+            return WatchProfile(
+                id: profile.id,
+                name: profile.name,
+                income: summary.income,
+                expense: summary.expense,
+                todayIncome: todaySummary.income,
+                todayExpense: todaySummary.expense,
+                upcoming: Array(upcoming),
+                recent: Array(recent)
             )
         }
 
@@ -179,10 +197,8 @@ final class WatchSyncService: NSObject {
             currencyCode: settings.mainCurrency.code,
             entryCurrencyCode: settings.defaultEntryCurrency.code,
             periodTitle: range.title,
-            income: summary.income,
-            expense: summary.expense,
-            upcoming: Array(upcoming),
-            recent: Array(recent),
+            activeProfileID: session.activeProfileID,
+            profiles: profiles,
             categories: categories
         )
     }
@@ -218,7 +234,9 @@ final class WatchSyncService: NSObject {
         guard let session, let settings else { return }
 
         switch command.action {
-        case let .addTransaction(isIncome, amount, categoryID, date):
+        case let .addTransaction(isIncome, amount, categoryID, date, profileID):
+            // Profil bu arada silinmişse kayıt etkin profile yazılır.
+            let target = session.profiles.contains { $0.id == profileID } ? profileID : nil
             let draft = TransactionDraft(
                 amount: amount,
                 date: date,
@@ -226,12 +244,16 @@ final class WatchSyncService: NSObject {
                 currency: settings.defaultEntryCurrency,
                 paymentMethod: .cash,
                 categoryID: categoryID,
-                note: ""
+                note: "",
+                profileID: target
             )
             session.saveTransaction(draft)
 
         case let .markPlannedPaymentPaid(paymentID):
             session.markPlannedPaymentPaid(id: paymentID)
+
+        case let .switchProfile(profileID):
+            session.selectProfile(id: profileID)
         }
 
         markProcessed(command.id)

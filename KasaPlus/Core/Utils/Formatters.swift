@@ -68,6 +68,13 @@ enum Formatters {
         return f
     }
 
+    static var hour: DateFormatter {
+        let f = DateFormatter()
+        f.locale = locale
+        f.dateFormat = "HH"
+        return f
+    }
+
     static var year: DateFormatter {
         let f = DateFormatter()
         f.locale = locale

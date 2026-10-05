@@ -37,6 +37,29 @@ enum IntentDataAccess {
         return Context(modelContext: container.mainContext, userID: userID)
     }
 
+    static func profiles() -> [Profile] {
+        guard let context = try? context() else { return [] }
+        return (try? SwiftDataProfileRepository(context: context.modelContext, userID: context.userID).fetchAll()) ?? []
+    }
+
+    /// Eylemin yazacağı/okuyacağı profil: seçilmişse o, değilse uygulamadaki etkin profil.
+    static func scope(for entity: ProfileEntity?, context: Context) -> ProfileScope? {
+        // Profili olmayan eski kayıtlar varsa (ör. iCloud'dan yeni geldiyse) önce atanır.
+        ProfileMigrator.migrateIfNeeded(userID: context.userID, context: context.modelContext)
+        let profiles = (try? SwiftDataProfileRepository(context: context.modelContext, userID: context.userID).fetchAll()) ?? []
+        if let entity, profiles.contains(where: { $0.id == entity.profileID }) {
+            return ProfileScope(profileID: entity.profileID, includesUnassigned: profiles.first?.id == entity.profileID)
+        }
+        return ActiveProfilePreference.resolve(userID: context.userID, profiles: profiles)
+    }
+
+    /// Birden çok profil varken onay cümlesine eklenen profil adı.
+    static func profileName(for scope: ProfileScope?) -> String? {
+        let all = profiles()
+        guard all.count > 1, let scope else { return nil }
+        return all.first { $0.id == scope.profileID }?.name
+    }
+
     static func categories(isIncome: Bool) -> [Category] {
         guard let context = try? context() else { return [] }
         let repository = SwiftDataCategoryRepository(context: context.modelContext, userID: context.userID)
@@ -146,6 +169,47 @@ struct IncomeCategoryQuery: EntityStringQuery {
     }
 }
 
+// MARK: - Profiller
+
+/// Kayıtların yazılacağı profil (ör. "Kişisel", "İş"). Eylemlerde isteğe bağlıdır;
+/// seçilmezse uygulamadaki etkin profil kullanılır.
+struct ProfileEntity: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Profil"
+    static var defaultQuery = ProfileQuery()
+
+    let id: String
+    let profileID: UUID
+    let name: String
+
+    init(profileID: UUID, name: String) {
+        self.id = profileID.uuidString
+        self.profileID = profileID
+        self.name = name
+    }
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct ProfileQuery: EntityStringQuery {
+    @MainActor
+    func entities(for identifiers: [String]) async throws -> [ProfileEntity] {
+        all().filter { identifiers.contains($0.id) }
+    }
+
+    @MainActor
+    func entities(matching string: String) async throws -> [ProfileEntity] {
+        all().filter { $0.name.localizedCaseInsensitiveContains(string) }
+    }
+
+    @MainActor
+    func suggestedEntities() async throws -> [ProfileEntity] { all() }
+
+    @MainActor
+    private func all() -> [ProfileEntity] {
+        IntentDataAccess.profiles().map { ProfileEntity(profileID: $0.id, name: $0.name) }
+    }
+}
+
 // MARK: - Gider / gelir ekle
 
 struct AddExpenseIntent: AppIntent {
@@ -163,13 +227,19 @@ struct AddExpenseIntent: AppIntent {
     @Parameter(title: "Kategori", requestValueDialog: IntentDialog("Hangi kategori?"))
     var expenseCategory: ExpenseCategoryEntity
 
+    /// İsteğe bağlı; Siri sormaz, seçilmezse etkin profil kullanılır.
+    @Parameter(title: "Profil")
+    var profile: ProfileEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$expenseCategory) için \(\.$amount) gider ekle")
+        Summary("\(\.$expenseCategory) için \(\.$amount) gider ekle") {
+            \.$profile
+        }
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = try TransactionIntentWriter.add(type: .expense, amount: amount, categoryID: expenseCategory.categoryID, categoryName: expenseCategory.name)
+        let text = try TransactionIntentWriter.add(type: .expense, amount: amount, categoryID: expenseCategory.categoryID, categoryName: expenseCategory.name, profile: profile)
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
@@ -189,13 +259,19 @@ struct AddIncomeIntent: AppIntent {
     @Parameter(title: "Kategori", requestValueDialog: IntentDialog("Hangi kategori?"))
     var incomeCategory: IncomeCategoryEntity
 
+    /// İsteğe bağlı; Siri sormaz, seçilmezse etkin profil kullanılır.
+    @Parameter(title: "Profil")
+    var profile: ProfileEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$incomeCategory) için \(\.$amount) gelir ekle")
+        Summary("\(\.$incomeCategory) için \(\.$amount) gelir ekle") {
+            \.$profile
+        }
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = try TransactionIntentWriter.add(type: .income, amount: amount, categoryID: incomeCategory.categoryID, categoryName: incomeCategory.name)
+        let text = try TransactionIntentWriter.add(type: .income, amount: amount, categoryID: incomeCategory.categoryID, categoryName: incomeCategory.name, profile: profile)
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
@@ -203,12 +279,19 @@ struct AddIncomeIntent: AppIntent {
 @MainActor
 private enum TransactionIntentWriter {
     /// Kaydı ekler ve Siri'nin söyleyeceği onay cümlesini döner.
-    static func add(type: TransactionType, amount: Double, categoryID: UUID, categoryName: String) throws -> String {
+    static func add(
+        type: TransactionType,
+        amount: Double,
+        categoryID: UUID,
+        categoryName: String,
+        profile: ProfileEntity?
+    ) throws -> String {
         guard amount > 0 else { throw KasaIntentError.invalidAmount }
         let context = try IntentDataAccess.context()
         let currency = AppSettings().defaultEntryCurrency
+        let scope = IntentDataAccess.scope(for: profile, context: context)
 
-        let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID)
+        let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID, scope: scope)
         let draft = TransactionDraft(
             amount: amount,
             date: .now,
@@ -226,9 +309,10 @@ private enum TransactionIntentWriter {
         IntentDataAccess.notifyDataChanged()
 
         let money = Formatters.money(amount, currency: currency)
-        return type == .expense
+        let text = type == .expense
             ? L10n.format("%@ tutarında %@ gideri eklendi.", money, categoryName)
             : L10n.format("%@ tutarında %@ geliri eklendi.", money, categoryName)
+        return IntentDataAccess.profileName(for: scope).map { "\($0) · \(text)" } ?? text
     }
 }
 
@@ -255,9 +339,14 @@ struct AddPlannedPaymentIntent: AppIntent {
     @Parameter(title: "Kategori", requestValueDialog: IntentDialog("Hangi kategori?"))
     var expenseCategory: ExpenseCategoryEntity
 
+    /// İsteğe bağlı; Siri sormaz, seçilmezse etkin profil kullanılır.
+    @Parameter(title: "Profil")
+    var profile: ProfileEntity?
+
     static var parameterSummary: some ParameterSummary {
         Summary("\(\.$dueDate) tarihinde \(\.$paymentTitle) için \(\.$amount) ödeme ekle") {
             \.$expenseCategory
+            \.$profile
         }
     }
 
@@ -281,7 +370,8 @@ struct AddPlannedPaymentIntent: AppIntent {
         draft.paymentMethod = .bankTransfer
         draft.reminderEnabled = true
 
-        let repository = SwiftDataPlannedPaymentRepository(context: context.modelContext, userID: context.userID)
+        let scope = IntentDataAccess.scope(for: profile, context: context)
+        let repository = SwiftDataPlannedPaymentRepository(context: context.modelContext, userID: context.userID, scope: scope)
         do {
             _ = try repository.save(draft)
         } catch {
@@ -289,12 +379,15 @@ struct AddPlannedPaymentIntent: AppIntent {
         }
         IntentDataAccess.notifyDataChanged()
 
-        let text = L10n.format(
+        var text = L10n.format(
             "%@ için %@ tutarında ödeme %@ tarihine eklendi.",
             title,
             Formatters.money(amount, currency: currency),
             due.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
         )
+        if let profileName = IntentDataAccess.profileName(for: scope) {
+            text = "\(profileName) · \(text)"
+        }
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
@@ -319,18 +412,22 @@ struct MonthlySummaryIntent: AppIntent {
         let range = PeriodRange.make(period: .month, offset: 0)
         var filter = TransactionFilter()
         filter.dateRange = range.start ... range.end
-        let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID)
+        let scope = IntentDataAccess.scope(for: nil, context: context)
+        let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID, scope: scope)
         let items = (try? repository.fetch(filter)) ?? []
         let summary = ReportBuilder(converter: converter).summary(for: items)
 
         let currency = settings.mainCurrency
-        let text = L10n.format(
+        var text = L10n.format(
             "%@ için gelir %@, gider %@. Net bakiye %@.",
             range.title,
             Formatters.money(summary.income, currency: currency),
             Formatters.money(summary.expense, currency: currency),
             Formatters.money(summary.net, currency: currency, showsSign: true)
         )
+        if let profileName = IntentDataAccess.profileName(for: scope) {
+            text = "\(profileName) · \(text)"
+        }
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
@@ -349,7 +446,8 @@ struct UpcomingPaymentsIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let context = try IntentDataAccess.context()
-        let repository = SwiftDataPlannedPaymentRepository(context: context.modelContext, userID: context.userID)
+        let scope = IntentDataAccess.scope(for: nil, context: context)
+        let repository = SwiftDataPlannedPaymentRepository(context: context.modelContext, userID: context.userID, scope: scope)
         let upcoming = ((try? repository.fetchPending()) ?? [])
             .filter { $0.daysRemaining() <= 30 }
             .sorted { $0.dueDate < $1.dueDate }

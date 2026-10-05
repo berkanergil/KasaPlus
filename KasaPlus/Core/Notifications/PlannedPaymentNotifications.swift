@@ -16,6 +16,8 @@ enum PlannedPaymentNotifications {
     static let postponeActionIdentifier = "PLANNED_PAYMENT_POSTPONE"
 
     static let paymentIDKey = "plannedPaymentID"
+    /// Bildirime dokunulduğunda doğru profile geçmek için.
+    static let profileIDKey = "profileID"
 
     /// Bildirim isteği kimliği öneki — yeniden kurarken toplu silmek için.
     static let requestPrefix = "planned-payment-"
@@ -68,11 +70,13 @@ enum PlannedPaymentNotifications {
 
     // MARK: - Metinler
 
-    static func title(for stage: Stage, payment: PlannedPayment) -> String {
+    /// Birden çok profil varken başlık profil adını taşır: "Bugün ödeme günü: İş · Kira".
+    static func title(for stage: Stage, payment: PlannedPayment, profileName: String? = nil) -> String {
+        let name = profileName.map { "\($0) · \(payment.title)" } ?? payment.title
         switch stage {
-        case .week: return L10n.format("Yaklaşan ödeme: %@", payment.title)
-        case .day: return L10n.format("Yarın ödeme günü: %@", payment.title)
-        case .due: return L10n.format("Bugün ödeme günü: %@", payment.title)
+        case .week: return L10n.format("Yaklaşan ödeme: %@", name)
+        case .day: return L10n.format("Yarın ödeme günü: %@", name)
+        case .due: return L10n.format("Bugün ödeme günü: %@", name)
         }
     }
 

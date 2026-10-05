@@ -17,6 +17,7 @@ enum AccountDeletionService {
         var plannedPayments: Int = 0
         var categories: Int = 0
         var banks: Int = 0
+        var profiles: Int = 0
     }
 
     enum DeletionError: LocalizedError {
@@ -38,7 +39,8 @@ enum AccountDeletionService {
             transactions: (try? context.fetchCount(transactionDescriptor(userID))) ?? 0,
             plannedPayments: (try? context.fetchCount(plannedPaymentDescriptor(userID))) ?? 0,
             categories: (try? context.fetchCount(categoryDescriptor(userID))) ?? 0,
-            banks: (try? context.fetchCount(bankDescriptor(userID))) ?? 0
+            banks: (try? context.fetchCount(bankDescriptor(userID))) ?? 0,
+            profiles: (try? SwiftDataProfileRepository(context: context, userID: userID).fetchAll().count) ?? 0
         )
     }
 
@@ -64,6 +66,8 @@ enum AccountDeletionService {
         delete(try? context.fetch(plannedPaymentDescriptor(userID)), from: context)
         delete(try? context.fetch(categoryDescriptor(userID)), from: context)
         delete(try? context.fetch(bankDescriptor(userID)), from: context)
+        // Tüm profiller silinir (yalnızca etkin olan değil).
+        delete(try? context.fetch(profileDescriptor(userID)), from: context)
 
         do {
             try context.save()
@@ -72,6 +76,7 @@ enum AccountDeletionService {
             throw DeletionError.storeFailure(error.localizedDescription)
         }
 
+        ActiveProfilePreference.save(nil, userID: userID)
         notificationService.cancelAll()
         lockService.resetForAccountDeletion()
         settings.resetForAccountDeletion()
@@ -107,5 +112,9 @@ enum AccountDeletionService {
 
     private static func bankDescriptor(_ userID: String) -> FetchDescriptor<Bank> {
         FetchDescriptor<Bank>(predicate: #Predicate { $0.userID == userID })
+    }
+
+    private static func profileDescriptor(_ userID: String) -> FetchDescriptor<Profile> {
+        FetchDescriptor<Profile>(predicate: #Predicate { $0.userID == userID })
     }
 }

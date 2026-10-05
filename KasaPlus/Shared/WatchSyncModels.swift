@@ -10,6 +10,9 @@ import Foundation
 //   kimliği vardır; iPhone aynı komutu iki kez işlemez.
 
 /// Watch'ta gösterilen özet. Tutarlar iPhone'da ana para birimine çevrilmiş gelir.
+///
+/// Her profilin özeti ayrı taşınır; böylece Watch'tan profil değiştirmek iPhone'a
+/// ulaşmadan da anında görünür (seçim ayrıca iPhone'a bildirilir).
 struct WatchSnapshot: Codable, Equatable, Sendable {
     var isSignedIn: Bool
     var generatedAt: Date
@@ -19,13 +22,24 @@ struct WatchSnapshot: Codable, Equatable, Sendable {
     var entryCurrencyCode: String
     /// Örn. "Eylül 2026" — iPhone'un dil ayarıyla biçimlenir.
     var periodTitle: String
-    var income: Double
-    var expense: Double
-    var upcoming: [WatchPlannedPayment]
-    var recent: [WatchTransaction]
+    /// iPhone'daki etkin profil; Watch'tan değiştirilebilir.
+    var activeProfileID: UUID?
+    var profiles: [WatchProfile]
     var categories: [WatchCategory]
 
-    var net: Double { income - expense }
+    /// Özet ve kayıt eklemenin bağlı olduğu profil.
+    var activeProfile: WatchProfile? {
+        profiles.first { $0.id == activeProfileID } ?? profiles.first
+    }
+
+    /// Etkin profilin bu ayki net bakiyesi (komplikasyon).
+    var net: Double { activeProfile?.net ?? 0 }
+
+    /// Etkin profilin özetini yerinde günceller (iyimser güncelleme).
+    mutating func updateActiveProfile(_ update: (inout WatchProfile) -> Void) {
+        guard let index = profiles.firstIndex(where: { $0.id == activeProfile?.id }) else { return }
+        update(&profiles[index])
+    }
 
     static let signedOut = WatchSnapshot(
         isSignedIn: false,
@@ -33,12 +47,25 @@ struct WatchSnapshot: Codable, Equatable, Sendable {
         currencyCode: "TRY",
         entryCurrencyCode: "TRY",
         periodTitle: "",
-        income: 0,
-        expense: 0,
-        upcoming: [],
-        recent: [],
+        activeProfileID: nil,
+        profiles: [],
         categories: []
     )
+}
+
+/// Bir profilin Watch özeti: bu ay ve bugün toplamları, yaklaşan ödemeler, son kayıtlar.
+struct WatchProfile: Codable, Hashable, Identifiable, Sendable {
+    var id: UUID
+    var name: String
+    var income: Double
+    var expense: Double
+    var todayIncome: Double
+    var todayExpense: Double
+    var upcoming: [WatchPlannedPayment]
+    var recent: [WatchTransaction]
+
+    var net: Double { income - expense }
+    var todayNet: Double { todayIncome - todayExpense }
 }
 
 /// Komplikasyonda görünen kısım: net bakiye ve ana para birimi. Komplikasyon
@@ -86,8 +113,10 @@ struct WatchTransaction: Codable, Hashable, Identifiable, Sendable {
 /// Watch'tan iPhone'a gönderilen işlem.
 struct WatchCommand: Codable, Equatable, Sendable {
     enum Action: Codable, Equatable, Sendable {
-        case addTransaction(isIncome: Bool, amount: Double, categoryID: UUID, date: Date)
+        /// `profileID` nil ise (eski Watch sürümü) iPhone'daki etkin profile yazılır.
+        case addTransaction(isIncome: Bool, amount: Double, categoryID: UUID, date: Date, profileID: UUID?)
         case markPlannedPaymentPaid(paymentID: UUID)
+        case switchProfile(profileID: UUID)
     }
 
     var id: UUID = UUID()

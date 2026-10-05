@@ -16,6 +16,7 @@
 		0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000002 /* DeleteAccountView.swift */; };
 		0A11C0DE0001000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */; };
 		0A11C0DE0001000000000004 /* ProfileAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A11C0DE0002000000000004 /* ProfileAvatar.swift */; };
+		C0FFEE000000000000000103 /* ProfileManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000203 /* ProfileManagementView.swift */; };
 		0BA7C0DE000000000000000C /* WatchSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA7C0DE0000000000000001 /* WatchSyncModels.swift */; };
 		0BA7C0DE000000000000000D /* WatchSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA7C0DE0000000000000002 /* WatchSyncService.swift */; };
 		0BA7C0DE000000000000000E /* WatchSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA7C0DE0000000000000001 /* WatchSyncModels.swift */; };
@@ -40,6 +41,7 @@
 		17CEBD84AE13CB07729A44FB /* ExchangeRateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CAEEBD6E68A0B6DA3B7F85 /* ExchangeRateService.swift */; };
 		1A31A15A014E93248578EEEF /* BiometricLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F4B2FE3668BED11E451BF4 /* BiometricLockService.swift */; };
 		1B538A7A3EAFB43C3B3ADA7B /* OwnershipMigrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76113A26CABE3AF079675FDB /* OwnershipMigrator.swift */; };
+		C0FFEE000000000000000102 /* ProfileMigrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000202 /* ProfileMigrator.swift */; };
 		1BF99FA5EC12384DE2C4E8DE /* SharedComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDDE8D47CF1B8DFFBA28E33 /* SharedComponents.swift */; };
 		236302CEEE383A4E59E39370 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 758955F12132AECF1DF59BCE /* Currency.swift */; };
 		281F736F7026931C8EE1742D /* PaymentMethod.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891348A1AA0386B627F62BBE /* PaymentMethod.swift */; };
@@ -55,6 +57,7 @@
 		501A8C24A8C9053A4B078E34 /* TransactionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95A48C79086ACE11A1BECB9 /* TransactionListView.swift */; };
 		51A4564AD2ECC76742DFA0B7 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8916CEE2116E019EE22AC9C /* MainTabView.swift */; };
 		52C45D0F27DDDC1687E3E2A4 /* BankRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5C1AA26DD5F5F2D0CB0F79 /* BankRepository.swift */; };
+		C0FFEE000000000000000101 /* ProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000201 /* ProfileRepository.swift */; };
 		542EBE8D9185D06D8B3661AF /* TransactionListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8E284CA397F52509136038 /* TransactionListViewModel.swift */; };
 		5849916196BFC2D3B6B64F94 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C81B76E67CB38CA2D5ED3B /* AppTheme.swift */; };
 		605360407528E01B51A6A145 /* TransactionEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34BE392766EFE96D9509DEF /* TransactionEditorViewModel.swift */; };
@@ -64,6 +67,7 @@
 		6E469D0BCBA92EF49D70B4A0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2508CD8BD89C830FAE75DC8 /* AppDelegate.swift */; };
 		7D656D1EE7F292AC6C3F4FCD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB45A3D8B8C9569E080FF970 /* RootView.swift */; };
 		7FF1D59D51D25D52B5CEEFE9 /* Bank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7ED043CAEBD215E3919EAB /* Bank.swift */; };
+		C0FFEE000000000000000100 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000200 /* Profile.swift */; };
 		832531114521FB1783E83585 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C3848467CC4CAE98881CC6 /* AppSettings.swift */; };
 		8E9D65F4CE30ED91A9534D51 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2765E27A30F6F30014A9E3EB /* NotificationService.swift */; };
 		99FDA613246A8A2DC1E066EA /* CategoryEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185DED321EDCAC691144D260 /* CategoryEditorView.swift */; };
@@ -146,6 +150,7 @@
 		0A11C0DE0002000000000002 /* DeleteAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteAccountView.swift; sourceTree = "<group>"; };
 		0A11C0DE0002000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0A11C0DE0002000000000004 /* ProfileAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAvatar.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000203 /* ProfileManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileManagementView.swift; sourceTree = "<group>"; };
 		0BA7C0DE0000000000000001 /* WatchSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncModels.swift; sourceTree = "<group>"; };
 		0BA7C0DE0000000000000002 /* WatchSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncService.swift; sourceTree = "<group>"; };
 		0BA7C0DE0000000000000003 /* KasaPlusWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KasaPlusWatchApp.swift; sourceTree = "<group>"; };
@@ -178,6 +183,7 @@
 		546BF03604041FA073531103 /* KasaPlus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KasaPlus.entitlements; sourceTree = "<group>"; };
 		5699376F2E47440855D73351 /* ReportBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportBuilder.swift; sourceTree = "<group>"; };
 		5D5C1AA26DD5F5F2D0CB0F79 /* BankRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankRepository.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000201 /* ProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRepository.swift; sourceTree = "<group>"; };
 		60B444925E5A42FD72142123 /* PlannedPaymentRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentRowView.swift; sourceTree = "<group>"; };
 		647E27F0276F89B4BAC40FC7 /* PostponeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostponeSheet.swift; sourceTree = "<group>"; };
 		6910E6FDBF75AF68A8513F1D /* PlannedPaymentEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentEditorView.swift; sourceTree = "<group>"; };
@@ -187,10 +193,12 @@
 		749FD69BBCD5F5C1D6FF6C51 /* CategoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryRepository.swift; sourceTree = "<group>"; };
 		758955F12132AECF1DF59BCE /* Currency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Currency.swift; sourceTree = "<group>"; };
 		76113A26CABE3AF079675FDB /* OwnershipMigrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnershipMigrator.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000202 /* ProfileMigrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileMigrator.swift; sourceTree = "<group>"; };
 		78B5BE5C304C4022009BBCCD /* KasaPlus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KasaPlus.entitlements; sourceTree = "<group>"; };
 		78DA15180467A0B94BB1226B /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
 		79EEC492BE690403C0EE99DC /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		7C7ED043CAEBD215E3919EAB /* Bank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bank.swift; sourceTree = "<group>"; };
+		C0FFEE000000000000000200 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		82F18D96FFA7DCBA0B922355 /* TransactionFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionFilterView.swift; sourceTree = "<group>"; };
 		830F905874D59E8B3C34C104 /* ReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsView.swift; sourceTree = "<group>"; };
 		83A8E24D14DAAB80BC64F5ED /* PlannedPaymentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlannedPaymentRepository.swift; sourceTree = "<group>"; };
@@ -330,6 +338,7 @@
 			isa = PBXGroup;
 			children = (
 				7C7ED043CAEBD215E3919EAB /* Bank.swift */,
+				C0FFEE000000000000000200 /* Profile.swift */,
 				78DA15180467A0B94BB1226B /* Category.swift */,
 				758955F12132AECF1DF59BCE /* Currency.swift */,
 				B8A5355D6C08109BEEB39129 /* FinanceTransaction.swift */,
@@ -455,6 +464,7 @@
 				9CCED27406ABA1496C5D072D /* DefaultBanks.swift */,
 				03B9CFED774B7B292A63B136 /* DefaultCategories.swift */,
 				76113A26CABE3AF079675FDB /* OwnershipMigrator.swift */,
+				C0FFEE000000000000000202 /* ProfileMigrator.swift */,
 				DF9145A05186BBCD556D3C89 /* PersistenceController.swift */,
 			);
 			path = Persistence;
@@ -466,6 +476,7 @@
 				000A35C05E6BF30F3AE76948 /* SettingsView.swift */,
 				0A11C0DE0002000000000002 /* DeleteAccountView.swift */,
 				0A11C0DE0002000000000004 /* ProfileAvatar.swift */,
+				C0FFEE000000000000000203 /* ProfileManagementView.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -569,6 +580,7 @@
 			isa = PBXGroup;
 			children = (
 				5D5C1AA26DD5F5F2D0CB0F79 /* BankRepository.swift */,
+				C0FFEE000000000000000201 /* ProfileRepository.swift */,
 				749FD69BBCD5F5C1D6FF6C51 /* CategoryRepository.swift */,
 				83A8E24D14DAAB80BC64F5ED /* PlannedPaymentRepository.swift */,
 				94C15BE5070C5F7EFB573FBD /* TransactionRepository.swift */,
@@ -764,6 +776,7 @@
 				6428F252CE4CA5DEA43F766C /* CurrencyConverter.swift in Sources */,
 				17CEBD84AE13CB07729A44FB /* ExchangeRateService.swift in Sources */,
 				7FF1D59D51D25D52B5CEEFE9 /* Bank.swift in Sources */,
+				C0FFEE000000000000000100 /* Profile.swift in Sources */,
 				025A4EBB30F6DB0A395A59AB /* Category.swift in Sources */,
 				236302CEEE383A4E59E39370 /* Currency.swift in Sources */,
 				E8F15B4A419703C7FA3A199B /* FinanceTransaction.swift in Sources */,
@@ -776,10 +789,12 @@
 				D23C528048A37396E54F8387 /* DefaultBanks.swift in Sources */,
 				408FF7F15EDEB9716C792795 /* DefaultCategories.swift in Sources */,
 				1B538A7A3EAFB43C3B3ADA7B /* OwnershipMigrator.swift in Sources */,
+				C0FFEE000000000000000102 /* ProfileMigrator.swift in Sources */,
 				EC7DFF410008EBB43685E546 /* PersistenceController.swift in Sources */,
 				486F2F1AC214D37CFBE58720 /* ReportBuilder.swift in Sources */,
 				086B661C296CF046412576DE /* ReportModels.swift in Sources */,
 				52C45D0F27DDDC1687E3E2A4 /* BankRepository.swift in Sources */,
+				C0FFEE000000000000000101 /* ProfileRepository.swift in Sources */,
 				C7D50CD3C189EBF23741EBAA /* CategoryRepository.swift in Sources */,
 				08A431C1EB2BD7F55EDBB71C /* PlannedPaymentRepository.swift in Sources */,
 				E3D39025332C82A0A7DB02B8 /* TransactionRepository.swift in Sources */,
@@ -807,6 +822,7 @@
 				2901980140ECC723BF2400E7 /* SettingsView.swift in Sources */,
 				0A11C0DE0001000000000002 /* DeleteAccountView.swift in Sources */,
 				0A11C0DE0001000000000004 /* ProfileAvatar.swift in Sources */,
+				C0FFEE000000000000000103 /* ProfileManagementView.swift in Sources */,
 				350D94FA4976B0A68B345D8F /* TransactionEditorView.swift in Sources */,
 				605360407528E01B51A6A145 /* TransactionEditorViewModel.swift in Sources */,
 				F377ED6A107B3FEA07737759 /* TransactionFilterView.swift in Sources */,
@@ -869,7 +885,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatch/KasaPlusWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -882,7 +898,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -901,7 +917,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatch/KasaPlusWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -914,7 +930,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -931,7 +947,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatchWidgets/KasaPlusWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
@@ -942,7 +958,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -959,7 +975,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KasaPlusWatchWidgets/KasaPlusWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KasaPlusWatchWidgets/Info.plist;
@@ -970,7 +986,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus.watchkitapp.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1046,7 +1062,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlus/KasaPlus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
@@ -1056,7 +1072,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1071,7 +1087,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = KasaPlus/KasaPlus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = XZW53JT86B;
 				ENABLE_PREVIEWS = YES;
@@ -1081,7 +1097,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.berkanergil.kasaplus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

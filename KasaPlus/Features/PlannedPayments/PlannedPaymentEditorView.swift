@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 
 struct PlannedPaymentEditorView: View {
@@ -58,7 +59,7 @@ struct PlannedPaymentEditorView: View {
                     } label: {
                         Text("Yöntem")
                     }
-                    .pickerStyle(.navigationLink)
+                    .pickerStyle(.menu)
 
                     if draft.paymentMethod.requiresBank {
                         BankPickerRow(
@@ -115,11 +116,10 @@ struct PlannedPaymentEditorView: View {
                     if expenseCategories.isEmpty {
                         CategoryEmptyRow(message: "Gider kategorisi yok. Eklemek için dokunun.")
                     } else {
-                        CategoryPickerGrid(
+                        CategoryMenuPicker(
                             categories: expenseCategories,
                             selection: $draft.categoryID
                         )
-                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                     }
                 } header: {
                     CategorySectionHeader()
@@ -142,6 +142,13 @@ struct PlannedPaymentEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Bitti") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    .fontWeight(.semibold)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Vazgeç") { dismiss() }
                 }
@@ -226,7 +233,7 @@ struct BankPickerRow: View {
             } label: {
                 Text("Banka")
             }
-            .pickerStyle(.navigationLink)
+            .pickerStyle(.menu)
         }
     }
 }

@@ -25,11 +25,9 @@ struct DashboardView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Özet")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProfileSwitcherMenu()
-                }
-            }
+            // Sekme çubuğu zaten "Özet" diyor; büyük başlık yerine selamlama ve
+            // profil menüsü tek satırda durur.
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 await exchangeRates.refresh()
                 viewModel?.load()
@@ -121,15 +119,20 @@ struct DashboardView: View {
         @Bindable var viewModel = viewModel
 
         AdaptiveCardColumns {
-            // Selamlama
-            VStack(alignment: .leading, spacing: 2) {
-                Text(viewModel.greeting)
-                    .font(.title2.bold())
-                if let name = session.user.displayName, !name.isEmpty {
-                    Text(name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            // Selamlama + profil menüsü
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.greeting)
+                        .font(.title2.bold())
+                    if let name = session.user.displayName, !name.isEmpty {
+                        Text(name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
+                Spacer(minLength: 8)
+                ProfileSwitcherMenu()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

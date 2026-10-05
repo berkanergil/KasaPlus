@@ -186,6 +186,9 @@ struct ProfileSwitcherMenu: View {
                     .font(.caption2.weight(.semibold))
             }
             .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
         }
         .accessibilityLabel(L10n.format("Profil: %@", session.activeProfile?.name ?? ""))
         .popoverTip(ProfileTip())

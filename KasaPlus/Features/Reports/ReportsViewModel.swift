@@ -13,8 +13,9 @@ final class ReportsViewModel {
 
     private(set) var summary = PeriodSummary()
     private(set) var breakdown: [CategoryBreakdownItem] = []
-    private(set) var trend: [TrendPoint] = []
     private(set) var comparison: PeriodComparison?
+    /// Seçili dönemin kayıtları (dışa aktarma için).
+    private(set) var items: [FinanceTransaction] = []
 
     @ObservationIgnored private let session: AppSession
     @ObservationIgnored private var converter: CurrencyConverter
@@ -35,15 +36,6 @@ final class ReportsViewModel {
         }
     }
 
-    var trendGranularityLabel: String {
-        switch period {
-        case .today: return L10n.text("Saatlik kırılım")
-        case .week: return L10n.text("Günlük kırılım")
-        case .month: return L10n.text("Günlük kırılım")
-        case .year: return L10n.text("Aylık kırılım")
-        }
-    }
-
     func updateConverter(_ converter: CurrencyConverter) {
         self.converter = converter
     }
@@ -55,9 +47,9 @@ final class ReportsViewModel {
         var currentFilter = filter
         currentFilter.dateRange = currentRange.start ... currentRange.end
         let items = session.fetchTransactions(currentFilter)
+        self.items = items
 
         summary = builder.summary(for: items)
-        trend = builder.trend(for: items, period: period, range: currentRange)
         breakdown = builder.breakdown(
             for: items,
             type: breakdownType,
@@ -87,4 +79,28 @@ final class ReportsViewModel {
     }
 
     var hasData: Bool { !summary.isEmpty }
+
+    enum ExportFormat { case csv, pdf }
+
+    /// Dönemin kayıtlarını CSV ya da PDF dosyasına yazar.
+    func export(_ format: ExportFormat) -> URL? {
+        let builder = ReportBuilder(converter: converter)
+        let content = ReportExporter.Content(
+            profileName: session.activeProfile?.name,
+            range: range,
+            currency: converter.mainCurrency,
+            summary: summary,
+            expenseBreakdown: builder.breakdown(
+                for: items,
+                type: .expense,
+                categoryLookup: { [session] in session.category(id: $0) }
+            ),
+            transactions: items,
+            categoryName: { [session] in session.categoryName(id: $0) }
+        )
+        switch format {
+        case .csv: return try? ReportExporter.csv(content)
+        case .pdf: return try? ReportExporter.pdf(content)
+        }
+    }
 }

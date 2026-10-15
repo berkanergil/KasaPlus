@@ -52,7 +52,7 @@ final class WatchStore: NSObject {
         guard var updated = snapshot else { return }
         let entryCurrency = updated.entryCurrencyCode
         // Toplamlar ana para biriminde; kayıt başka birimdeyse kuru iPhone bilir.
-        let countsInTotals = entryCurrency == updated.currencyCode
+        let countsInTotals = entryCurrency == updated.activeCurrencyCode
         let item = WatchTransaction(
             id: command.id,
             title: category.name,
@@ -82,7 +82,7 @@ final class WatchStore: NSObject {
         send(WatchCommand(action: .markPlannedPaymentPaid(paymentID: payment.id)))
 
         guard var updated = snapshot else { return }
-        let countsInTotals = payment.currencyCode == updated.currencyCode
+        let countsInTotals = payment.currencyCode == updated.activeCurrencyCode
         updated.updateActiveProfile { profile in
             profile.upcoming.removeAll { $0.id == payment.id }
             if countsInTotals {

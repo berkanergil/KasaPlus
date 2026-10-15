@@ -9,19 +9,48 @@ enum PersistenceController {
         Category.self,
         Bank.self,
         PlannedPayment.self,
-        Profile.self
+        Profile.self,
+        Budget.self
     ])
+
+    /// Diskteki depo hiçbir şekilde açılamadıysa `true`. Uygulama bu durumda boş
+    /// bir ekran yerine "verileriniz açılamadı" uyarısı gösterir; böylece veri
+    /// kaybolmuş gibi görünmez ve kullanıcı uygulamayı silmeye yönelmez.
+    nonisolated(unsafe) private(set) static var didFailToOpenStore = false
+    /// Depo iCloud eşitlemesiyle açıldıysa `true` (bkz. `CloudSyncMonitor`).
+    nonisolated(unsafe) private(set) static var isCloudSyncEnabled = true
 
     /// Uygulamanın gerçek (diskte kalıcı) konteyneri.
     static func makeContainer() -> ModelContainer {
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .automatic)
+        // Depo uygulamanın kendi klasöründe kalmalı. Uygulamada App Group yetkisi
+        // (widget'lar için) olduğundan `.automatic` depoyu grup klasörüne taşır ve
+        // mevcut kullanıcıların verisi görünmez olurdu.
+        let configuration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            groupContainer: .none,
+            cloudKitDatabase: .automatic
+        )
         do {
             return try ModelContainer(for: schema, configurations: [configuration])
         } catch {
-            // Diskteki depo açılamazsa (ör. bozuk dosya) uygulamanın hiç açılmaması
-            // yerine bu oturumu bellek içi depoyla sürdürüyoruz. Kullanıcıya
-            // Ayarlar ▸ Bulut Yedekleme üzerinden veri geri yükleme yolu açık kalır.
+            // iCloud eşitlemesi kurulamadıysa aynı dosyayı eşitlemesiz aç: kayıtlar
+            // görünmeye devam eder, eşitleme bir sonraki açılışta yeniden denenir.
+            let localOnly = ModelConfiguration(
+                schema: schema,
+                isStoredInMemoryOnly: false,
+                groupContainer: .none,
+                cloudKitDatabase: .none
+            )
+            if let container = try? ModelContainer(for: schema, configurations: [localOnly]) {
+                isCloudSyncEnabled = false
+                return container
+            }
+            // Dosya hiç açılamadı. Diskteki veriye dokunulmaz; bu oturum boş bir
+            // bellek içi depoyla açılır ve kullanıcıya uyarı gösterilir (RootView).
             assertionFailure("Kalıcı ModelContainer oluşturulamadı: \(error)")
+            didFailToOpenStore = true
+            isCloudSyncEnabled = false
             let fallback = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             do {
                 return try ModelContainer(for: schema, configurations: [fallback])

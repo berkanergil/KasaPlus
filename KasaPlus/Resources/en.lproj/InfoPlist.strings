@@ -1,1 +1,2 @@
 "NSFaceIDUsageDescription" = "Kasa+ uses Face ID to protect your financial records.";
+"NSCameraUsageDescription" = "Kasa+ uses the camera to scan your receipts.";

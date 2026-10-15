@@ -38,6 +38,9 @@ struct PlannedPaymentListView: View {
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
         .onChange(of: settings.mainCurrency) { _, _ in refreshConverter() }
         .onChange(of: exchangeRates.snapshot) { _, _ in refreshConverter() }
+        .onChange(of: viewModel?.showsPaid) { _, _ in viewModel?.load() }
+        .onChange(of: viewModel?.period) { _, _ in viewModel?.load() }
+        .onChange(of: viewModel?.periodOffset) { _, _ in viewModel?.load() }
         .onChange(of: postponeRequestID) { _, newValue in openPostponeIfNeeded(newValue) }
         .onChange(of: openRequestID) { _, newValue in openEditorIfNeeded(newValue) }
         .sheet(item: $editorRequest) { request in
@@ -57,7 +60,10 @@ struct PlannedPaymentListView: View {
             titleVisibility: .visible
         ) {
             Button("Sil", role: .destructive) {
-                if let pendingDeletion { session.deletePlannedPayment(id: pendingDeletion.id) }
+                if let pendingDeletion {
+                    session.deletePlannedPayment(id: pendingDeletion.id)
+                    Haptics.delete()
+                }
                 pendingDeletion = nil
             }
             Button("Vazgeç", role: .cancel) { pendingDeletion = nil }
@@ -73,7 +79,7 @@ struct PlannedPaymentListView: View {
             titleVisibility: .visible
         ) {
             Button("Ödedim, gidere ekle") {
-                if let paidConfirmation { session.markPlannedPaymentPaid(id: paidConfirmation.id) }
+                if let paidConfirmation, session.markPlannedPaymentPaid(id: paidConfirmation.id) { Haptics.success() }
                 paidConfirmation = nil
             }
             Button("Ertele") {
@@ -116,27 +122,49 @@ struct PlannedPaymentListView: View {
                 .listRowInsets(EdgeInsets())
 
             Section {
+                FilterChipRow {
+                    PeriodChip(period: $viewModel.period, offset: $viewModel.periodOffset, allowsFuture: true)
+                    Button {
+                        withAnimation { viewModel.showsPaid.toggle() }
+                    } label: {
+                        FilterChipLabel(
+                            title: viewModel.showsPaid ? L10n.text("Tamamlananları gizle") : L10n.text("Tamamlananları göster"),
+                            systemImage: viewModel.showsPaid ? "eye.slash" : "checkmark.circle",
+                            isActive: viewModel.showsPaid
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
+            Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         SummaryTile(
-                            title: L10n.text("Bekleyen toplam"),
-                            amount: viewModel.pendingTotal,
+                            title: L10n.text("Bekleyen"),
+                            amount: viewModel.rangePending,
                             currency: settings.mainCurrency,
                             tint: AppTheme.expense,
                             systemImage: "clock.fill"
                         )
-                        if viewModel.overdueCount > 0 {
-                            Divider().frame(height: 32)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Gecikmiş")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Text("\(viewModel.overdueCount) ödeme")
-                                    .font(.title3.weight(.semibold))
-                                    .foregroundStyle(AppTheme.expense)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                        Divider().frame(height: 32)
+                        SummaryTile(
+                            title: L10n.text("Ödenen"),
+                            amount: viewModel.rangePaid,
+                            currency: settings.mainCurrency,
+                            tint: AppTheme.income,
+                            systemImage: "checkmark.circle.fill"
+                        )
+                    }
+                    Text(L10n.format("%@ vadeli ödemeler", viewModel.range.title))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if viewModel.overdueCount > 0 {
+                        Label(L10n.format("%lld gecikmiş ödeme", viewModel.overdueCount), systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(AppTheme.expense)
                     }
 
                     if notifications.authorizationStatus == .denied {
@@ -163,9 +191,6 @@ struct PlannedPaymentListView: View {
                         )
                     }
 
-                    Toggle("Ödenenleri göster", isOn: $viewModel.showsPaid)
-                        .font(.footnote)
-                        .onChange(of: viewModel.showsPaid) { _, _ in viewModel.load() }
                 }
                 .padding(.vertical, 4)
             }
@@ -175,7 +200,7 @@ struct PlannedPaymentListView: View {
                     EmptyStateView(
                         systemImage: "calendar.badge.clock",
                         title: L10n.text("Planlı ödeme yok"),
-                        message: L10n.text("Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Vadeden 1 hafta ve 1 gün önce hatırlatırız."),
+                        message: L10n.text("Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız."),
                         actionTitle: L10n.text("Ödeme planla"),
                         action: {
                             editorRequest = PlannedPaymentEditorRequest(
@@ -197,7 +222,6 @@ struct PlannedPaymentListView: View {
                                 PlannedPaymentRowView(
                                     payment: payment,
                                     category: viewModel.category(for: payment),
-                                    bankName: viewModel.bankName(for: payment),
                                     secondaryAmountText: viewModel.secondaryAmountText(for: payment)
                                 )
                             }

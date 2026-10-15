@@ -12,8 +12,8 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var isCategoryManagerPresented = false
-    @State private var isBankManagerPresented = false
     @State private var isProfileManagerPresented = false
+    @State private var isBudgetManagerPresented = false
 
     var body: some View {
         NavigationStack {
@@ -25,14 +25,16 @@ struct SettingsView: View {
                 .listRowInsets(EdgeInsets())
 
                 profileSection
+                CloudSyncSection()
                 TipView(WatchTip())
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 managementSection
                 preferencesSection
                 currencySection
-                versionFooter
             }
+            // Diğer sayfalarla uyum için satırlar varsayılandan 1 punto küçük.
+            .font(.system(size: 16))
             .readableListWidth()
             .navigationTitle("Ayarlar")
             // Başlık ve düğmeler içerikteki tek satırda (bkz. ScreenHeader).
@@ -40,11 +42,11 @@ struct SettingsView: View {
             .sheet(isPresented: $isCategoryManagerPresented) {
                 CategoryManagementView()
             }
-            .sheet(isPresented: $isBankManagerPresented) {
-                BankManagementView()
-            }
             .sheet(isPresented: $isProfileManagerPresented) {
                 ProfileManagementView()
+            }
+            .sheet(isPresented: $isBudgetManagerPresented) {
+                BudgetManagementView()
             }
             .task { await notifications.refreshAuthorizationStatus() }
         }
@@ -62,7 +64,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Yönetim (kategoriler & bankalar)
+    // MARK: - Yönetim (profiller, bütçeler, kategoriler)
 
     private var managementSection: some View {
         Section {
@@ -79,6 +81,18 @@ struct SettingsView: View {
             .tint(.primary)
 
             Button {
+                isBudgetManagerPresented = true
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Bütçeler"),
+                    systemImage: "gauge.with.dots.needle.33percent",
+                    tint: AppTheme.expense,
+                    value: budgetCountText
+                )
+            }
+            .tint(.primary)
+
+            Button {
                 isCategoryManagerPresented = true
             } label: {
                 SettingsDisclosureRow(
@@ -89,21 +103,15 @@ struct SettingsView: View {
                 )
             }
             .tint(.primary)
-
-            Button {
-                isBankManagerPresented = true
-            } label: {
-                SettingsDisclosureRow(
-                    title: L10n.text("Bankalar"),
-                    systemImage: "building.columns",
-                    tint: AppTheme.accent,
-                    value: "\(session.banks.count)"
-                )
-            }
-            .tint(.primary)
         } header: {
             Text("Yönetim")
         }
+    }
+
+    /// Bütçeler `dataVersion` değiştikçe yeniden sayılır.
+    private var budgetCountText: String {
+        _ = session.dataVersion
+        return "\(session.fetchBudgets().count)"
     }
 
     // MARK: - Tercihler (kilit, hatırlatmalar, görünüm)
@@ -125,6 +133,28 @@ struct SettingsView: View {
             .disabled(!lockService.isBiometryAvailable)
 
             reminderRow
+
+            Toggle(isOn: Binding(
+                get: { settings.launchSoundEnabled },
+                set: { settings.launchSoundEnabled = $0 }
+            )) {
+                SettingsRowLabel(
+                    title: L10n.text("Açılış sesi"),
+                    systemImage: "speaker.wave.2",
+                    tint: AppTheme.accent
+                )
+            }
+
+            Toggle(isOn: Binding(
+                get: { settings.weeklySummaryEnabled },
+                set: { settings.weeklySummaryEnabled = $0 }
+            )) {
+                SettingsRowLabel(
+                    title: L10n.text("Haftalık özet"),
+                    systemImage: "calendar.badge.clock",
+                    tint: AppTheme.accent
+                )
+            }
 
             Picker(selection: Binding(
                 get: { settings.appearance },
@@ -166,7 +196,7 @@ struct SettingsView: View {
                     Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
                 }
                 if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
-                    Text("iOS'un bildirim sınırı nedeniyle en yakın vadeli 20 ödeme hatırlatılıyor; \(notifications.skippedPaymentCount) ödeme sıraya alınmadı.")
+                    Text("iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; \(notifications.skippedPaymentCount) ödemenin hatırlatması uygulamayı açtığınızda kurulacak.")
                         .foregroundStyle(.orange)
                 }
             }
@@ -225,8 +255,8 @@ struct SettingsView: View {
         Section {
             // Ayrı sayfa yerine yerinde açılan menü.
             Picker(selection: Binding(
-                get: { settings.mainCurrency },
-                set: { settings.mainCurrency = $0 }
+                get: { settings.defaultMainCurrency },
+                set: { settings.defaultMainCurrency = $0 }
             )) {
                 ForEach(Currency.allCases) { currency in
                     Text(currency.title).tag(currency)
@@ -255,45 +285,46 @@ struct SettingsView: View {
                 )
             }
             .pickerStyle(.menu)
-        } header: {
-            Text("Para Birimi")
-        } footer: {
-            // Kurlar kendiliğinden güncellenir; elle güncelleme dipnottaki bağlantıda.
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(exchangeRates.statusDescription)
-                    if exchangeRates.isRefreshing {
-                        ProgressView().controlSize(.mini)
-                    } else {
-                        Button("Güncelle") {
-                            Task { await exchangeRates.refresh() }
-                        }
-                        .font(.footnote.weight(.semibold))
+
+            // Kurlar kendiliğinden güncellenir; tek satırda son güncelleme ve yenile düğmesi.
+            HStack(spacing: 8) {
+                SettingsRowLabel(
+                    title: L10n.text("Döviz kurları"),
+                    systemImage: "arrow.left.arrow.right",
+                    tint: AppTheme.accent
+                )
+                Spacer(minLength: 8)
+                Text(ratesStatus)
+                    .font(.subheadline)
+                    .foregroundStyle(exchangeRates.lastErrorMessage == nil ? Color.secondary : Color.orange)
+                    .lineLimit(1)
+                if exchangeRates.isRefreshing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button {
+                        Task { await exchangeRates.refresh() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline.weight(.semibold))
                     }
-                }
-                if let error = exchangeRates.lastErrorMessage {
-                    Text(error).foregroundStyle(.orange)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Kurları güncelle")
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
+        } header: {
+            Text("Para Birimi")
         }
     }
 
-    // MARK: - Sürüm
-
-    /// "Hakkında" bölümü yerine listenin en altında tek satırlık not.
-    private var versionFooter: some View {
-        Section {
-        } footer: {
-            Text(L10n.format("Kasa+ %@ · iCloud ile yedekleniyor", Self.versionString))
-                .frame(maxWidth: .infinity, alignment: .center)
+    /// "Bugün 09:40", "13 Eki" ya da hata durumunda "Güncellenemedi".
+    private var ratesStatus: String {
+        if exchangeRates.lastErrorMessage != nil { return L10n.text("Güncellenemedi") }
+        let snapshot = exchangeRates.snapshot
+        if snapshot.isPlaceholder { return L10n.text("Henüz güncellenmedi") }
+        if Calendar.turkish.isDateInToday(snapshot.fetchedAt) {
+            return L10n.format("Bugün %@", snapshot.fetchedAt.formatted(.dateTime.hour().minute().locale(Formatters.locale)))
         }
-    }
-
-    private static var versionString: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "\(version) (\(build))"
+        return Formatters.shortDay.string(from: snapshot.fetchedAt)
     }
 }
 
@@ -444,6 +475,84 @@ struct SettingsDisclosureRow: View {
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
+        }
+    }
+}
+
+// MARK: - iCloud yedeği
+
+/// iCloud yedeğinin cihazdaki verilerle eşit olup olmadığı; eşit değilse "Eşitle".
+private struct CloudSyncSection: View {
+
+    @Environment(AppSession.self) private var session
+
+    private var monitor: CloudSyncMonitor { .shared }
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                SettingsRowLabel(title: L10n.text("iCloud yedeği"), systemImage: "icloud.fill", tint: AppTheme.accent)
+                Spacer(minLength: 8)
+                statusLabel
+                if monitor.canRequestSync {
+                    Button("Eşitle") {
+                        monitor.requestSync(session: session)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { monitor.refreshAccountStatus() }
+    }
+
+    @ViewBuilder
+    private var statusLabel: some View {
+        switch monitor.status {
+        case .checking:
+            Text("Kontrol ediliyor").foregroundStyle(.secondary).font(.subheadline)
+        case .syncing:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Eşitleniyor").foregroundStyle(.secondary)
+            }
+            .font(.subheadline)
+        case .synced:
+            Label("Eşit", systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.income)
+        case .pending:
+            Label("Eşitlenmedi", systemImage: "exclamationmark.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+        case .noAccount, .disabled, .failed:
+            Label("Kapalı", systemImage: "xmark.icloud.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+        }
+    }
+
+    /// Satırın altındaki kısa açıklama; yalnızca gerektiğinde.
+    private var detail: String? {
+        switch monitor.status {
+        case .synced(let date):
+            return L10n.format("Son eşitleme: %@", Formatters.dateTime.string(from: date))
+        case .pending:
+            return L10n.text("Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi.")
+        case .noAccount:
+            return L10n.text("iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur.")
+        case .disabled:
+            return L10n.text("Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın.")
+        case .failed(let message):
+            return message
+        case .checking, .syncing:
+            return nil
         }
     }
 }

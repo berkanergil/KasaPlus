@@ -85,11 +85,6 @@ struct DeleteAccountView: View {
                     count: summary.categories
                 )
                 DeletionSummaryRow(
-                    title: L10n.text("Bankalar"),
-                    systemImage: "building.columns",
-                    count: summary.banks
-                )
-                DeletionSummaryRow(
                     title: L10n.text("Profiller"),
                     systemImage: "person.2",
                     count: summary.profiles

@@ -48,9 +48,19 @@ enum IntentDataAccess {
         ProfileMigrator.migrateIfNeeded(userID: context.userID, context: context.modelContext)
         let profiles = (try? SwiftDataProfileRepository(context: context.modelContext, userID: context.userID).fetchAll()) ?? []
         if let entity, profiles.contains(where: { $0.id == entity.profileID }) {
-            return ProfileScope(profileID: entity.profileID, includesUnassigned: profiles.first?.id == entity.profileID)
+            return ProfileScope(
+                profileID: entity.profileID,
+                includesUnassigned: profiles.first?.id == entity.profileID,
+                knownProfileIDs: Set(profiles.map(\.id))
+            )
         }
         return ActiveProfilePreference.resolve(userID: context.userID, profiles: profiles)
+    }
+
+    /// Profilin ana para birimi; profile özel değilse Ayarlar'daki varsayılan.
+    static func currency(for scope: ProfileScope?) -> Currency {
+        let profileCurrency = profiles().first { $0.id == scope?.profileID }?.mainCurrency
+        return profileCurrency ?? AppSettings().defaultMainCurrency
     }
 
     /// Birden çok profil varken onay cümlesine eklenen profil adı.
@@ -406,18 +416,17 @@ struct MonthlySummaryIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let context = try IntentDataAccess.context()
-        let settings = AppSettings()
-        let converter = CurrencyConverter(snapshot: ExchangeRateService().snapshot, mainCurrency: settings.mainCurrency)
+        let scope = IntentDataAccess.scope(for: nil, context: context)
+        let currency = IntentDataAccess.currency(for: scope)
+        let converter = CurrencyConverter(snapshot: ExchangeRateService().snapshot, mainCurrency: currency)
 
         let range = PeriodRange.make(period: .month, offset: 0)
         var filter = TransactionFilter()
         filter.dateRange = range.start ... range.end
-        let scope = IntentDataAccess.scope(for: nil, context: context)
         let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID, scope: scope)
         let items = (try? repository.fetch(filter)) ?? []
         let summary = ReportBuilder(converter: converter).summary(for: items)
 
-        let currency = settings.mainCurrency
         var text = L10n.format(
             "%@ için gelir %@, gider %@. Net bakiye %@.",
             range.title,
@@ -469,6 +478,145 @@ struct UpcomingPaymentsIntent: AppIntent {
             text += " " + L10n.format("Ve %lld ödeme daha.", upcoming.count - 3)
         }
         return .result(dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
+// MARK: - Harcama soruları
+
+/// Siri sorularındaki dönem: "bu hafta", "bu ay"...
+enum SpendingPeriod: String, AppEnum {
+    case today
+    case week
+    case month
+    case year
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Dönem"
+    static var caseDisplayRepresentations: [SpendingPeriod: DisplayRepresentation] = [
+        .today: "bugün",
+        .week: "bu hafta",
+        .month: "bu ay",
+        .year: "bu yıl",
+    ]
+
+    var reportPeriod: ReportPeriod {
+        switch self {
+        case .today: return .today
+        case .week: return .week
+        case .month: return .month
+        case .year: return .year
+        }
+    }
+
+    /// Cümle başında kullanılan biçim: "Bu hafta".
+    var sentenceTitle: String {
+        switch self {
+        case .today: return L10n.text("Bugün")
+        case .week: return L10n.text("Bu hafta")
+        case .month: return L10n.text("Bu ay")
+        case .year: return L10n.text("Bu yıl")
+        }
+    }
+}
+
+@MainActor
+private enum SpendingQuery {
+    /// Etkin profilin dönemdeki giderleri, profilin para birimine çevrilmiş.
+    static func expenses(period: SpendingPeriod) throws -> (items: [FinanceTransaction], converter: CurrencyConverter, scope: ProfileScope?) {
+        let context = try IntentDataAccess.context()
+        let scope = IntentDataAccess.scope(for: nil, context: context)
+        let converter = CurrencyConverter(
+            snapshot: ExchangeRateService().snapshot,
+            mainCurrency: IntentDataAccess.currency(for: scope)
+        )
+        let range = PeriodRange.make(period: period.reportPeriod, offset: 0)
+        var filter = TransactionFilter()
+        filter.dateRange = range.start ... range.end
+        filter.types = [.expense]
+        let repository = SwiftDataTransactionRepository(context: context.modelContext, userID: context.userID, scope: scope)
+        return ((try? repository.fetch(filter)) ?? [], converter, scope)
+    }
+
+    static func withProfile(_ text: String, scope: ProfileScope?) -> String {
+        IntentDataAccess.profileName(for: scope).map { "\($0) · \(text)" } ?? text
+    }
+}
+
+/// "Bu ay markete ne kadar harcadım?"
+struct CategorySpendingIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
+    static var title: LocalizedStringResource = "Kategori Harcaması"
+    static var description = IntentDescription("Bir kategoride seçilen dönemde ne kadar harcadığını söyler.")
+
+    @Parameter(title: "Kategori", requestValueDialog: IntentDialog("Hangi kategori?"))
+    var expenseCategory: ExpenseCategoryEntity
+
+    @Parameter(title: "Dönem", default: .month)
+    var period: SpendingPeriod
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$period) \(\.$expenseCategory) harcaması")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let (items, converter, scope) = try SpendingQuery.expenses(period: period)
+        let total = items
+            .filter { $0.categoryID == expenseCategory.categoryID }
+            .reduce(0) { $0 + converter.convertForReporting($1.amount, from: $1.currency).value }
+        let text = total > 0
+            ? L10n.format("%@ %@ için %@ harcadın.", period.sentenceTitle, expenseCategory.name, Formatters.money(total, currency: converter.mainCurrency))
+            : L10n.format("%@ %@ için harcaman yok.", period.sentenceTitle, expenseCategory.name)
+        return .result(dialog: IntentDialog(stringLiteral: SpendingQuery.withProfile(text, scope: scope)))
+    }
+}
+
+/// "Bu hafta en çok neye harcadım?"
+struct TopSpendingIntent: AppIntent {
+    init() {
+        // Watch bağlantısının bu açılışta kurulmaması için (bkz. `WatchSyncService.activate`).
+        IntentActivity.hasStarted = true
+    }
+
+    static var title: LocalizedStringResource = "En Çok Harcama"
+    static var description = IntentDescription("Seçilen dönemde en çok harcama yaptığın kategorileri söyler.")
+
+    @Parameter(title: "Dönem", default: .month)
+    var period: SpendingPeriod
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$period) en çok harcama")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let (items, converter, scope) = try SpendingQuery.expenses(period: period)
+        let context = try IntentDataAccess.context()
+        let categories = (try? SwiftDataCategoryRepository(context: context.modelContext, userID: context.userID).fetchAll()) ?? []
+        let breakdown = ReportBuilder(converter: converter).breakdown(
+            for: items,
+            type: .expense,
+            categoryLookup: { id in categories.first { $0.id == id } }
+        )
+        guard let top = breakdown.first else {
+            let text = L10n.format("%@ harcama kaydın yok.", period.sentenceTitle)
+            return .result(dialog: IntentDialog(stringLiteral: SpendingQuery.withProfile(text, scope: scope)))
+        }
+        var text = L10n.format(
+            "%@ en çok %@ için harcadın: %@ (toplamın %@'i).",
+            period.sentenceTitle,
+            top.name,
+            Formatters.money(top.total, currency: converter.mainCurrency),
+            Formatters.percent(top.share * 100)
+        )
+        let others = breakdown.dropFirst().prefix(2).map(\.name)
+        if !others.isEmpty {
+            text += " " + L10n.format("Ardından %@ geliyor.", others.joined(separator: ", "))
+        }
+        return .result(dialog: IntentDialog(stringLiteral: SpendingQuery.withProfile(text, scope: scope)))
     }
 }
 
@@ -530,6 +678,34 @@ struct KasaPlusShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Yaklaşan Ödemeler",
             systemImageName: "calendar.badge.clock"
+        )
+        AppShortcut(
+            intent: CategorySpendingIntent(),
+            phrases: [
+                "\(.applicationName) \(\.$expenseCategory) için ne kadar harcadım",
+                "\(.applicationName) \(\.$expenseCategory) harcamam",
+            ],
+            shortTitle: "Kategori Harcaması",
+            systemImageName: "cart.fill"
+        )
+        AppShortcut(
+            intent: TopSpendingIntent(),
+            phrases: [
+                "\(.applicationName) en çok neye harcadım",
+                "\(.applicationName) \(\.$period) en çok neye harcadım",
+            ],
+            shortTitle: "En Çok Harcama",
+            systemImageName: "chart.pie.fill"
+        )
+        // Eylem Düğmesi ve Kestirmeler: uygulamayı yeni kayıt ekranıyla açar.
+        AppShortcut(
+            intent: OpenQuickAddIntent(),
+            phrases: [
+                "\(.applicationName) hızlı kayıt",
+                "\(.applicationName) yeni \(\.$kind)",
+            ],
+            shortTitle: "Hızlı Kayıt",
+            systemImageName: "plus.circle.fill"
         )
     }
 }

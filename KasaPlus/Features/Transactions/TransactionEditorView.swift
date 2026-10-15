@@ -65,13 +65,14 @@ struct TransactionEditorView: View {
                     mode: mode,
                     defaultCurrency: settings.defaultEntryCurrency
                 )
-                for row in model.rows {
-                    model.paymentMethodDidChange(rowID: row.id)
-                }
                 viewModel = model
                 // Yalnızca yeni kayıtta ilk tutara odaklanılır; düzenlemede
                 // klavye kendiliğinden açılmaz.
-                if !model.isEditing, let first = model.rows.first {
+                var autoFocus = !model.isEditing
+                #if DEBUG
+                if ScreenshotSeeder.isRequested { autoFocus = false }
+                #endif
+                if autoFocus, let first = model.rows.first {
                     focusedField = .amount(first.id)
                 }
             }
@@ -101,8 +102,11 @@ struct TransactionEditorView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
 
                 if viewModel.isEditing, let row = $viewModel.rows.first {
-                    editSections(row, viewModel: viewModel)
+                    entrySection(row, number: 1, viewModel: viewModel)
                 } else {
+                    if !viewModel.favorites.isEmpty {
+                        favoritesSection(viewModel)
+                    }
                     ForEach(Array($viewModel.rows.enumerated()), id: \.element.wrappedValue.id) { index, row in
                         entrySection(row, number: index + 1, viewModel: viewModel)
                             .id(row.wrappedValue.id)
@@ -116,7 +120,7 @@ struct TransactionEditorView: View {
                         }
                         TipView(MultiEntryTip())
                     } footer: {
-                        Text("Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun.")
+                        Text("Boş satırlar kaydedilmez.")
                     }
                 }
 
@@ -155,41 +159,6 @@ struct TransactionEditorView: View {
         }
     }
 
-    // MARK: - Düzenleme (tek kayıt)
-
-    @ViewBuilder
-    private func editSections(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
-        Section("Tutar") {
-            amountRow(row, viewModel: viewModel)
-            quickAmounts(row, viewModel: viewModel)
-            convertedRow(row.wrappedValue.draft)
-        }
-
-        Section {
-            categoryRow(row, viewModel: viewModel)
-        } header: {
-            CategorySectionHeader()
-        }
-
-        Section("Not (opsiyonel)") {
-            noteField(row, viewModel: viewModel, axis: .vertical)
-        }
-
-        Section("Ödeme Yöntemi") {
-            paymentRows(row, viewModel: viewModel)
-        }
-
-        Section {
-            dateRows(row)
-        } header: {
-            Text("Tarih")
-        } footer: {
-            if row.wrappedValue.draft.isRecurring {
-                Text("Başlangıç ve bitiş günleri dahil olmak üzere seçilen her dönem için ayrı bir gelir/gider kaydı oluşturulur.")
-            }
-        }
-    }
-
     // MARK: - Yeni kayıt (kompakt satır)
 
     @ViewBuilder
@@ -201,24 +170,19 @@ struct TransactionEditorView: View {
         let isInvalid = viewModel.isInvalid(row.wrappedValue)
         let background = isInvalid ? AppTheme.expense.opacity(0.08) : Color(.secondarySystemGroupedBackground)
 
+        // Sıra: tarih üstte, fiş en altta; yöntem ve para birimi tek satırda.
         Section {
             Group {
+                dateRow(row)
                 amountRow(row, viewModel: viewModel)
+                MethodCurrencyRow(
+                    method: row.draft.paymentMethod,
+                    currency: row.draft.currency
+                )
                 convertedRow(row.wrappedValue.draft)
                 categoryRow(row, viewModel: viewModel)
-                noteField(row, viewModel: viewModel, axis: .horizontal)
-
-                DisclosureGroup(isExpanded: row.showsDetails) {
-                    quickAmounts(row, viewModel: viewModel)
-                    paymentRows(row, viewModel: viewModel)
-                    dateRows(row)
-                } label: {
-                    LabeledContent("Ayrıntılar") {
-                        Text(detailsSummary(row.wrappedValue.draft))
-                            .font(.footnote)
-                            .lineLimit(1)
-                    }
-                }
+                noteField(row, viewModel: viewModel, axis: viewModel.isEditing ? .vertical : .horizontal)
+                receiptRow(row, viewModel: viewModel)
             }
             .listRowBackground(background)
         } header: {
@@ -226,7 +190,7 @@ struct TransactionEditorView: View {
                 if isInvalid {
                     Label("Tutar ve kategori gerekli", systemImage: "exclamationmark.circle.fill")
                         .foregroundStyle(AppTheme.expense)
-                } else {
+                } else if !viewModel.isEditing {
                     Text("Kayıt \(number)")
                 }
                 Spacer()
@@ -244,17 +208,6 @@ struct TransactionEditorView: View {
         }
     }
 
-    /// "Bugün 14:30 · Nakit" gibi kapalı ayrıntı özeti.
-    private func detailsSummary(_ draft: TransactionDraft) -> String {
-        let calendar = Calendar.turkish
-        let day = calendar.isDateInToday(draft.date)
-            ? L10n.text("Bugün")
-            : Formatters.shortDay.string(from: draft.date)
-        var parts = [day, draft.paymentMethod.shortTitle]
-        if draft.isRecurring { parts.append(draft.recurrenceFrequency.shortTitle) }
-        return parts.joined(separator: " · ")
-    }
-
     // MARK: - Ortak satırlar
 
     private func amountRow(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
@@ -263,17 +216,10 @@ struct TransactionEditorView: View {
             AmountField(
                 amount: row.draft.amount,
                 tint: viewModel.type.tintColor,
-                fontSize: viewModel.isEditing ? 34 : 28
+                fontSize: viewModel.isEditing ? 34 : 28,
+                currency: row.wrappedValue.draft.currency
             )
             .focused($focusedField, equals: .amount(id))
-
-            Picker("Para birimi", selection: row.draft.currency) {
-                ForEach(Currency.allCases) { currency in
-                    Text(currency.displayName).tag(currency)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
         }
     }
 
@@ -289,40 +235,55 @@ struct TransactionEditorView: View {
         }
     }
 
-    /// Hızlı tutar ekleme
-    private func quickAmounts(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
-        let id = row.wrappedValue.id
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.clearAmount(rowID: id)
-                } label: {
-                    Label("Sıfırla", systemImage: "arrow.counterclockwise")
-                        .font(.caption)
-                }
-                .buttonStyle(.bordered)
-
-                ForEach(viewModel.quickAmounts, id: \.self) { value in
-                    Button("+\(Int(value))") {
-                        viewModel.applyQuickAmount(value, rowID: id)
-                    }
-                    .font(.caption.weight(.medium))
-                    .buttonStyle(.bordered)
-                }
-            }
-            .padding(.vertical, 2)
-        }
-    }
-
     @ViewBuilder
     private func categoryRow(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
         if viewModel.hasNoCategories {
             CategoryEmptyRow(message: "Bu türde kategori yok. Eklemek için dokunun.")
         } else {
+            let id = row.wrappedValue.id
             CategoryMenuPicker(
                 categories: viewModel.availableCategories,
-                selection: row.draft.categoryID
+                selection: Binding(
+                    get: { row.wrappedValue.draft.categoryID },
+                    set: {
+                        row.wrappedValue.draft.categoryID = $0
+                        viewModel.categoryDidChange(rowID: id)
+                    }
+                )
             )
+        }
+    }
+
+    /// Fiş fotoğrafı; eklenince tutar, tarih ve mağaza adı fişten okunur.
+    private func receiptRow(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
+        let id = row.wrappedValue.id
+        return ReceiptRow(imageData: row.draft.receiptImageData) { image in
+            let result = await ReceiptScanner.scan(image)
+            viewModel.applyReceipt(result, rowID: id)
+        }
+    }
+
+    /// Sık girilen kayıtlar: dokununca satırı doldurur.
+    private func favoritesSection(_ viewModel: TransactionEditorViewModel) -> some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(viewModel.favorites) { favorite in
+                        Button {
+                            withAnimation { viewModel.applyFavorite(favorite) }
+                        } label: {
+                            FavoriteChip(
+                                favorite: favorite,
+                                category: viewModel.availableCategories.first { $0.id == favorite.categoryID }
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        } header: {
+            Text("Sık kullanılanlar")
         }
     }
 
@@ -340,80 +301,19 @@ struct TransactionEditorView: View {
         .lineLimit(axis == .vertical ? 1...4 : 1...1)
         .focused($focusedField, equals: .note(id))
         .submitLabel(viewModel.isEditing ? .done : .next)
+        .onChange(of: row.wrappedValue.draft.note) { _, _ in viewModel.noteDidChange(rowID: id) }
         .onSubmit {
             if !viewModel.isEditing { moveToNextField(viewModel, proxy: scrollProxy) }
         }
     }
 
-    @ViewBuilder
-    private func paymentRows(_ row: Binding<TransactionEntryRow>, viewModel: TransactionEditorViewModel) -> some View {
-        let id = row.wrappedValue.id
-        Picker(selection: row.draft.paymentMethod) {
-            ForEach(PaymentMethod.allCases) { method in
-                Label(method.title, systemImage: method.systemImage).tag(method)
-            }
-        } label: {
-            Text("Yöntem")
-        }
-        .pickerStyle(.menu)
-        .onChange(of: row.wrappedValue.draft.paymentMethod) { _, _ in
-            viewModel.paymentMethodDidChange(rowID: id)
-        }
-
-        if row.wrappedValue.draft.paymentMethod.requiresBank {
-            BankPickerRow(
-                banks: viewModel.availableBanks,
-                selection: row.draft.bankID
-            )
-        }
-    }
-
-    @ViewBuilder
-    private func dateRows(_ row: Binding<TransactionEntryRow>) -> some View {
-        let draft = row.wrappedValue.draft
-
+    private func dateRow(_ row: Binding<TransactionEntryRow>) -> some View {
         DatePicker(
-            draft.isRecurring ? "Başlangıç tarihi" : "Tarih",
+            "Tarih",
             selection: row.draft.date,
             displayedComponents: [.date, .hourAndMinute]
         )
         .environment(\.locale, Formatters.locale)
-        .onChange(of: draft.date) { _, startDate in
-            guard row.wrappedValue.draft.isRecurring, row.wrappedValue.draft.recurrenceEndDate < startDate else { return }
-            row.wrappedValue.draft.recurrenceEndDate = startDate.adding(.year, 1)
-        }
-
-        Toggle(isOn: row.draft.isRecurring) {
-            Label("Tekrarlayan kayıt", systemImage: "repeat")
-        }
-        .onChange(of: draft.isRecurring) { _, isRecurring in
-            guard isRecurring, row.wrappedValue.draft.recurrenceEndDate < row.wrappedValue.draft.date else { return }
-            row.wrappedValue.draft.recurrenceEndDate = row.wrappedValue.draft.date.adding(.year, 1)
-        }
-
-        if draft.isRecurring {
-            Picker("Tekrarlama", selection: row.draft.recurrenceFrequency) {
-                ForEach(RecurrenceFrequency.allCases) { frequency in
-                    Text(frequency.title).tag(frequency)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            DatePicker(
-                "Bitiş tarihi",
-                selection: row.draft.recurrenceEndDate,
-                in: draft.date...,
-                displayedComponents: .date
-            )
-            .environment(\.locale, Formatters.locale)
-
-            Label(
-                "\(draft.recurrenceOccurrenceCount) kayıt oluşturulacak",
-                systemImage: "calendar.badge.plus"
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
     }
 
     // MARK: - Klavye akışı
@@ -512,5 +412,87 @@ struct CategoryMenuIcon: View {
         } else {
             Image(systemName: iconName)
         }
+    }
+}
+
+// MARK: - Favori çipi
+
+/// "☕ Kahve ₺85" — sık girilen kaydın kısa görünümü.
+private struct FavoriteChip: View {
+    let favorite: FavoriteEntry
+    let category: Category?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            CategoryIconBadge(
+                iconName: category?.iconName ?? "star.fill",
+                colorHex: category?.colorHex ?? "#889096",
+                size: 22
+            )
+            Text(favorite.note.isEmpty ? (category?.name ?? "") : favorite.note)
+                .lineLimit(1)
+            Text(Formatters.money(favorite.amount, currency: favorite.currency))
+                .foregroundStyle(.secondary)
+        }
+        .font(.footnote.weight(.medium))
+        .padding(.leading, 6)
+        .padding(.trailing, 10)
+        .padding(.vertical, 6)
+        .background(Color(.tertiarySystemFill), in: Capsule())
+    }
+}
+
+// MARK: - Yöntem ve para birimi
+
+/// Ödeme yöntemi ve para birimi yan yana iki küçük menü: "Nakit ⌄   ₺ TRY ⌄".
+struct MethodCurrencyRow: View {
+    @Binding var method: PaymentMethod
+    @Binding var currency: Currency
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Picker("Yöntem", selection: $method) {
+                    ForEach(PaymentMethod.allCases) { item in
+                        Label(item.title, systemImage: item.systemImage).tag(item)
+                    }
+                }
+            } label: {
+                chip(systemImage: method.systemImage, title: method.title)
+            }
+            .accessibilityLabel(L10n.format("Yöntem: %@", method.title))
+
+            Menu {
+                Picker("Para birimi", selection: $currency) {
+                    ForEach(Currency.allCases) { item in
+                        Text("\(item.symbol)  \(item.title)").tag(item)
+                    }
+                }
+            } label: {
+                chip(systemImage: nil, title: currency.displayName)
+            }
+            .accessibilityLabel(L10n.format("Para birimi: %@", currency.title))
+
+            Spacer(minLength: 0)
+        }
+        .buttonStyle(.borderless)
+    }
+
+    private func chip(systemImage: String?, title: String) -> some View {
+        HStack(spacing: 6) {
+            if let systemImage {
+                Image(systemName: systemImage)
+            }
+            Text(title)
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color(.tertiarySystemFill), in: Capsule())
     }
 }

@@ -11,7 +11,8 @@ final class TransactionListViewModel {
     private(set) var isLoading = false
 
     var filter = TransactionFilter()
-    var period: ReportPeriod = .month
+    /// Varsayılan dönem: bu yıl.
+    var period: ReportPeriod = .year
     var periodOffset: Int = 0
     /// Dönem sınırlaması olmadan tüm kayıtları göster.
     var showsAllTime = false
@@ -59,6 +60,7 @@ final class TransactionListViewModel {
 
     func delete(_ transaction: FinanceTransaction) {
         session.deleteTransaction(id: transaction.id)
+        Haptics.delete()
         load()
     }
 

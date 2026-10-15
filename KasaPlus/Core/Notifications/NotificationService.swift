@@ -14,9 +14,9 @@ final class NotificationService {
     /// Sıraya alınamayan (sistem sınırını aşan) ödeme sayısı.
     private(set) var skippedPaymentCount: Int = 0
 
-    /// iOS bir uygulama için en fazla 64 bekleyen yerel bildirim tutar.
-    /// Ödeme başına 3 hatırlatma kurduğumuz için en yakın 20 ödemeyi planlıyoruz.
-    private static let maxScheduledPayments = 20
+    /// iOS bir uygulama için en fazla 64 bekleyen yerel bildirim tutar; haftalık
+    /// özet ve bütçe bildirimlerine pay bırakılır.
+    private static let maxScheduledRequests = 60
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
 
@@ -29,6 +29,11 @@ final class NotificationService {
     func refreshAuthorizationStatus() async {
         let settings = await center.notificationSettings()
         authorizationStatus = settings.authorizationStatus
+        #if DEBUG
+        // Ekran görüntülerinde izin istemleri görünmesin (simülatörde izin
+        // dokunmadan verilemiyor).
+        if ScreenshotSeeder.isRequested { authorizationStatus = .authorized }
+        #endif
     }
 
     /// İlk planlanan ödeme kaydedilirken veya ayarlardan çağrılır.
@@ -76,64 +81,65 @@ final class NotificationService {
             return
         }
 
-        var scheduled = 0
         let now = Date()
         let calendar = Calendar.turkish
 
-        // Vadesi en yakın olanlar önce; sistem sınırı nedeniyle listeyi kırpıyoruz.
-        let eligible = payments
-            .filter { $0.status == .pending && $0.reminderEnabled && !$0.isRemoved }
-            .sorted { $0.dueDate < $1.dueDate }
-        skippedPaymentCount = max(0, eligible.count - Self.maxScheduledPayments)
-        let scheduling = Array(eligible.prefix(Self.maxScheduledPayments))
+        // Her ödemenin seçtiği hatırlatma zamanları ve vade sonrası yinelemeleri
+        // tek listede toplanır; en yakın olanlar sistem sınırına kadar kurulur.
+        struct Planned {
+            let payment: PlannedPayment
+            let stage: PlannedPaymentNotifications.Stage
+            let fireDate: Date
+        }
+        var plans: [Planned] = []
+        let eligible = payments.filter { $0.status == .pending && $0.reminderEnabled && !$0.isRemoved }
+        for payment in eligible {
+            for offset in payment.reminderOffsets {
+                let fireDate = payment.dueDate.addingTimeInterval(TimeInterval(-offset.rawValue * 60))
+                if fireDate > now { plans.append(Planned(payment: payment, stage: .before(offset), fireDate: fireDate)) }
+            }
+            if let interval = payment.reminderRepeat.interval {
+                for index in 1...interval.count {
+                    let fireDate = payment.dueDate.addingTimeInterval(TimeInterval(index * interval.minutes * 60))
+                    if fireDate > now { plans.append(Planned(payment: payment, stage: .repeatAfterDue(index), fireDate: fireDate)) }
+                }
+            }
+        }
+        plans.sort { $0.fireDate < $1.fireDate }
+        let scheduling = plans.prefix(Self.maxScheduledRequests)
+        let scheduledPayments = Set(scheduling.map(\.payment.id))
+        skippedPaymentCount = Set(plans.map(\.payment.id)).subtracting(scheduledPayments).count
 
-        for payment in scheduling {
-            let name = categoryName(payment.categoryID)
-            let profile = profileName(payment.profileID)
+        var scheduled = 0
+        for plan in scheduling {
+            let payment = plan.payment
+            let content = UNMutableNotificationContent()
+            content.title = PlannedPaymentNotifications.title(for: plan.stage, payment: payment, profileName: profileName(payment.profileID))
+            content.body = PlannedPaymentNotifications.body(for: plan.stage, payment: payment, categoryName: categoryName(payment.categoryID))
+            content.sound = .default
+            var userInfo = [PlannedPaymentNotifications.paymentIDKey: payment.id.uuidString]
             // Profili atanmamış eski kayıtlar ilk profile aittir.
-            let profileID = payment.profileID ?? fallbackProfileID
+            if let profileID = payment.profileID ?? fallbackProfileID {
+                userInfo[PlannedPaymentNotifications.profileIDKey] = profileID.uuidString
+            }
+            content.userInfo = userInfo
+            if plan.stage.showsActions {
+                content.categoryIdentifier = PlannedPaymentNotifications.categoryIdentifier
+            }
 
-            for stage in PlannedPaymentNotifications.Stage.allCases {
-                guard let fireDate = calendar.date(
-                    byAdding: .day,
-                    value: -stage.daysBefore,
-                    to: payment.dueDate
-                ), fireDate > now else { continue }
-
-                let content = UNMutableNotificationContent()
-                content.title = PlannedPaymentNotifications.title(for: stage, payment: payment, profileName: profile)
-                content.body = PlannedPaymentNotifications.body(for: stage, payment: payment, categoryName: name)
-                content.sound = .default
-                var userInfo = [PlannedPaymentNotifications.paymentIDKey: payment.id.uuidString]
-                if let profileID {
-                    userInfo[PlannedPaymentNotifications.profileIDKey] = profileID.uuidString
-                }
-                content.userInfo = userInfo
-                // Aksiyon butonları yalnızca vade günü bildiriminde gösterilir.
-                if stage == .due {
-                    content.categoryIdentifier = PlannedPaymentNotifications.categoryIdentifier
-                }
-
-                let components = calendar.dateComponents(
-                    [.year, .month, .day, .hour, .minute],
-                    from: fireDate
-                )
-                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-
-                let request = UNNotificationRequest(
-                    identifier: PlannedPaymentNotifications.requestIdentifier(paymentID: payment.id, stage: stage),
-                    content: content,
-                    trigger: trigger
-                )
-
-                do {
-                    try await center.add(request)
-                    scheduled += 1
-                } catch {
-                    #if DEBUG
-                    print("[Notifications] Bildirim kurulamadı: \(error.localizedDescription)")
-                    #endif
-                }
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: plan.fireDate)
+            let request = UNNotificationRequest(
+                identifier: PlannedPaymentNotifications.requestIdentifier(paymentID: payment.id, stage: plan.stage),
+                content: content,
+                trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            )
+            do {
+                try await center.add(request)
+                scheduled += 1
+            } catch {
+                #if DEBUG
+                print("[Notifications] Bildirim kurulamadı: \(error.localizedDescription)")
+                #endif
             }
         }
 
@@ -142,12 +148,14 @@ final class NotificationService {
 
     /// Tek bir ödemenin bildirimlerini kaldırır (ödendi / silindi).
     func cancel(paymentID: UUID) {
-        center.removePendingNotificationRequests(
-            withIdentifiers: PlannedPaymentNotifications.allRequestIdentifiers(paymentID: paymentID)
-        )
-        center.removeDeliveredNotifications(
-            withIdentifiers: PlannedPaymentNotifications.allRequestIdentifiers(paymentID: paymentID)
-        )
+        let prefix = PlannedPaymentNotifications.identifierPrefix(paymentID: paymentID)
+        let center = center
+        Task {
+            let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+            center.removePendingNotificationRequests(withIdentifiers: pending)
+            let delivered = await center.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix(prefix) }
+            center.removeDeliveredNotifications(withIdentifiers: delivered)
+        }
     }
 
     func cancelAll() {

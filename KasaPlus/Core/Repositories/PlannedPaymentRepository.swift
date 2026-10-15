@@ -10,9 +10,10 @@ struct PlannedPaymentDraft: Equatable, Sendable {
     var dueDate: Date
     var categoryID: UUID?
     var paymentMethod: PaymentMethod
-    var bankID: UUID?
     var note: String
     var reminderEnabled: Bool
+    var reminderOffsets: Set<ReminderOffset> = ReminderOffset.defaultSelection
+    var reminderRepeat: ReminderRepeat = .none
     var isRecurring: Bool
     var recurrenceFrequency: RecurrenceFrequency
     var recurrenceEndDate: Date
@@ -34,7 +35,6 @@ struct PlannedPaymentDraft: Equatable, Sendable {
             dueDate: due,
             categoryID: nil,
             paymentMethod: .bankTransfer,
-            bankID: nil,
             note: "",
             reminderEnabled: true,
             isRecurring: false,
@@ -51,7 +51,6 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         dueDate: Date,
         categoryID: UUID?,
         paymentMethod: PaymentMethod,
-        bankID: UUID?,
         note: String,
         reminderEnabled: Bool,
         isRecurring: Bool = false,
@@ -66,7 +65,6 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         self.dueDate = dueDate
         self.categoryID = categoryID
         self.paymentMethod = paymentMethod
-        self.bankID = bankID
         self.note = note
         self.reminderEnabled = reminderEnabled
         self.isRecurring = isRecurring
@@ -85,9 +83,10 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         self.dueDate = payment.dueDate
         self.categoryID = payment.categoryID
         self.paymentMethod = payment.paymentMethod
-        self.bankID = payment.bankID
         self.note = payment.note ?? ""
         self.reminderEnabled = payment.reminderEnabled
+        self.reminderOffsets = payment.reminderOffsets
+        self.reminderRepeat = payment.reminderRepeat
         self.isRecurring = payment.isRecurring
         self.recurrenceFrequency = payment.recurrenceFrequency ?? .monthly
         self.recurrenceEndDate = payment.recurrenceEndDate
@@ -175,7 +174,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
 
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNote = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bankID = draft.paymentMethod.requiresBank ? draft.bankID : nil
+        let bankID: UUID? = nil // banka bilgisi tutulmuyor
 
         if let id = draft.id, let existing = try payment(id: id) {
             existing.title = title
@@ -187,6 +186,8 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             existing.bankID = bankID
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
             existing.reminderEnabled = draft.reminderEnabled
+            existing.reminderOffsets = draft.reminderOffsets
+            existing.reminderRepeat = draft.reminderRepeat
             if let profileID = draft.profileID {
                 existing.profileID = profileID
             } else if existing.profileID == nil {
@@ -260,7 +261,7 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
         trimmedNote: String,
         recurrenceGroupID: UUID?
     ) -> PlannedPayment {
-        PlannedPayment(
+        let payment = PlannedPayment(
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             amount: draft.amount,
             currency: draft.currency,
@@ -276,6 +277,9 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             recurrenceEndDate: draft.isRecurring ? draft.recurrenceEndDate : nil,
             userID: userID
         )
+        payment.reminderOffsets = draft.reminderOffsets
+        payment.reminderRepeat = draft.reminderRepeat
+        return payment
     }
 
     private func createFutureOccurrences(
@@ -328,7 +332,6 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             currency: target.currency,
             paymentMethod: target.paymentMethod,
             categoryID: target.categoryID,
-            bankID: target.bankID,
             note: [target.title, target.note].compactMap { $0 }.joined(separator: " — "),
             profileID: target.profileID,
             userID: target.userID

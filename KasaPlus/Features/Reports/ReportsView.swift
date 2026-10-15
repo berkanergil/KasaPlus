@@ -10,6 +10,7 @@ struct ReportsView: View {
 
     @State private var viewModel: ReportsViewModel?
     @State private var selectedSliceID: UUID?
+    @State private var sharedFile: SharedFile?
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,10 @@ struct ReportsView: View {
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
         .onChange(of: settings.mainCurrency) { _, _ in refreshConverter() }
         .onChange(of: exchangeRates.snapshot) { _, _ in refreshConverter() }
+        .sheet(item: $sharedFile) { file in
+            ShareSheet(items: [file.url])
+                .presentationDetents([.medium, .large])
+        }
     }
 
     @ViewBuilder
@@ -36,14 +41,30 @@ struct ReportsView: View {
         @Bindable var viewModel = viewModel
 
         AdaptiveCardColumns {
-            ScreenHeader(title: "Raporlar")
+            // Kaydırma ekranında liste boşluğu yok; 38 pt'lik düğme de başlığı ~5 pt
+            // aşağı iter. Varlıklarım ile aynı hizada dursun diye yukarı alınır.
+            ScreenHeader(title: "Raporlar", topPadding: -6) {
+                // Dönemin dökümü: muhasebeciye ya da kendine gönder.
+                Menu {
+                    Button {
+                        sharedFile = viewModel.export(.csv).map(SharedFile.init)
+                    } label: {
+                        Label("Excel (CSV)", systemImage: "tablecells")
+                    }
+                    Button {
+                        sharedFile = viewModel.export(.pdf).map(SharedFile.init)
+                    } label: {
+                        Label("PDF raporu", systemImage: "doc.richtext")
+                    }
+                } label: {
+                    HeaderIconLabel(systemName: "square.and.arrow.up")
+                }
+                .disabled(!viewModel.hasData)
+                .accessibilityLabel("Dışa aktar")
+            }
 
-            CardContainer {
-                PeriodNavigator(
-                    period: $viewModel.period,
-                    offset: $viewModel.periodOffset,
-                    range: viewModel.range
-                )
+            FilterChipRow {
+                PeriodChip(period: $viewModel.period, offset: $viewModel.periodOffset)
             }
             .onChange(of: viewModel.period) { _, _ in viewModel.load() }
             .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
@@ -68,7 +89,6 @@ struct ReportsView: View {
             }
         } trailing: {
             if viewModel.hasData {
-                trendCard(viewModel)
                 if let comparison = viewModel.comparison {
                     comparisonCard(comparison, label: viewModel.comparisonLabel)
                 }
@@ -212,88 +232,6 @@ struct ReportsView: View {
                     }
                 }
             }
-        }
-    }
-
-    // MARK: - Trend
-
-    private func trendCard(_ viewModel: ReportsViewModel) -> some View {
-        CardContainer {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Trend")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Text(viewModel.trendGranularityLabel)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-
-                Chart {
-                    ForEach(viewModel.trend) { point in
-                        BarMark(
-                            x: .value("Dönem", point.date, unit: chartUnit(for: viewModel.period)),
-                            y: .value("Tutar", point.income)
-                        )
-                        .position(by: .value("Tür", "Gelir"))
-                        .foregroundStyle(AppTheme.income)
-                        .cornerRadius(3)
-
-                        BarMark(
-                            x: .value("Dönem", point.date, unit: chartUnit(for: viewModel.period)),
-                            y: .value("Tutar", point.expense)
-                        )
-                        .position(by: .value("Tür", "Gider"))
-                        .foregroundStyle(AppTheme.expense)
-                        .cornerRadius(3)
-                    }
-                }
-                .chartLegend(.hidden)
-                .chartYAxis {
-                    AxisMarks(position: .leading) { value in
-                        AxisGridLine()
-                        AxisValueLabel {
-                            if let amount = value.as(Double.self) {
-                                Text(CompactNumber.text(amount)).font(.caption2)
-                            }
-                        }
-                    }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 6)) { value in
-                        AxisGridLine()
-                        AxisValueLabel {
-                            if let date = value.as(Date.self) {
-                                Text(xAxisLabel(for: date, period: viewModel.period))
-                                    .font(.caption2)
-                            }
-                        }
-                    }
-                }
-                .frame(height: 200)
-
-                HStack(spacing: 16) {
-                    LegendDot(color: AppTheme.income, title: L10n.text("Gelir"))
-                    LegendDot(color: AppTheme.expense, title: L10n.text("Gider"))
-                }
-            }
-        }
-    }
-
-    private func chartUnit(for period: ReportPeriod) -> Calendar.Component {
-        switch period {
-        case .today: return .hour
-        case .week, .month: return .day
-        case .year: return .month
-        }
-    }
-
-    private func xAxisLabel(for date: Date, period: ReportPeriod) -> String {
-        switch period {
-        case .today: return Formatters.hour.string(from: date)
-        case .week: return Formatters.weekdayShort.string(from: date)
-        case .month: return Formatters.shortDay.string(from: date)
-        case .year: return Formatters.monthShort.string(from: date)
         }
     }
 

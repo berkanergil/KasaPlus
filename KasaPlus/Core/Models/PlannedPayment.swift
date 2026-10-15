@@ -52,6 +52,65 @@ enum RecurrenceFrequency: String, CaseIterable, Codable, Identifiable, Hashable,
     }
 }
 
+/// Vadeden ne kadar önce hatırlatılacağı. Kullanıcı birden çok seçebilir.
+enum ReminderOffset: Int, CaseIterable, Codable, Identifiable, Hashable, Sendable {
+    case atDue = 0
+    case halfHour = 30
+    case oneHour = 60
+    case threeHours = 180
+    case oneDay = 1440
+    case threeDays = 4320
+    case oneWeek = 10080
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .atDue: return L10n.text("Vade anında")
+        case .halfHour: return L10n.text("30 dakika önce")
+        case .oneHour: return L10n.text("1 saat önce")
+        case .threeHours: return L10n.text("3 saat önce")
+        case .oneDay: return L10n.text("1 gün önce")
+        case .threeDays: return L10n.text("3 gün önce")
+        case .oneWeek: return L10n.text("1 hafta önce")
+        }
+    }
+
+    /// Yeni planlı ödemelerin varsayılanı: yalnızca vade anında.
+    static let defaultSelection: Set<ReminderOffset> = [.atDue]
+    /// Bu seçenek eklenmeden önceki kayıtların davranışı (1 hafta, 1 gün önce ve vade günü).
+    static let legacySelection: Set<ReminderOffset> = [.oneWeek, .oneDay, .atDue]
+}
+
+/// Vade geçtikten sonra, ödendi işaretlenene kadar yeniden hatırlatma sıklığı.
+enum ReminderRepeat: String, CaseIterable, Codable, Identifiable, Hashable, Sendable {
+    case none
+    case halfHourly
+    case hourly
+    case daily
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: return L10n.text("Yinelenmesin")
+        case .halfHourly: return L10n.text("Her yarım saat")
+        case .hourly: return L10n.text("Her saat")
+        case .daily: return L10n.text("Her gün")
+        }
+    }
+
+    /// Vadeden sonraki aralık (dakika) ve sistem sınırı nedeniyle kurulan en fazla tekrar.
+    var interval: (minutes: Int, count: Int)? {
+        switch self {
+        case .none: return nil
+        case .halfHourly: return (30, 8)
+        case .hourly: return (60, 12)
+        case .daily: return (1440, 7)
+        }
+    }
+}
+
 /// Planlanan bir ödemenin durumu.
 enum PlannedPaymentStatus: String, CaseIterable, Codable, Identifiable, Sendable {
     case pending
@@ -105,6 +164,11 @@ final class PlannedPayment {
 
     /// Bildirim gönderilsin mi?
     var reminderEnabled: Bool = true
+    /// Seçilen hatırlatma zamanları (vadeden dakika olarak, virgülle). `nil`: eski
+    /// kayıt — eski varsayılan (1 hafta, 1 gün önce, vade günü) geçerli.
+    var reminderOffsetsRaw: String?
+    /// `ReminderRepeat.rawValue`; `nil` yinelenmez.
+    var reminderRepeatRaw: String?
     /// Kaç kez ertelendi (listede bilgi amaçlı gösterilir)
     var postponeCount: Int = 0
 
@@ -199,6 +263,21 @@ extension PlannedPayment {
 
     var isRecurring: Bool {
         recurrenceGroupID != nil && recurrenceFrequency != nil
+    }
+
+    var reminderOffsets: Set<ReminderOffset> {
+        get {
+            guard let reminderOffsetsRaw else { return ReminderOffset.legacySelection }
+            return Set(reminderOffsetsRaw.split(separator: ",").compactMap { Int($0).flatMap(ReminderOffset.init(rawValue:)) })
+        }
+        set {
+            reminderOffsetsRaw = newValue.map { String($0.rawValue) }.sorted().joined(separator: ",")
+        }
+    }
+
+    var reminderRepeat: ReminderRepeat {
+        get { reminderRepeatRaw.flatMap(ReminderRepeat.init(rawValue:)) ?? .none }
+        set { reminderRepeatRaw = newValue == .none ? nil : newValue.rawValue }
     }
 
     /// Vadeye kalan gün sayısı (negatifse gecikmiş).

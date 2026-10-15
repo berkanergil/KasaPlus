@@ -30,17 +30,6 @@ struct CategoryBreakdownItem: Identifiable, Equatable, Sendable {
     let share: Double
 }
 
-/// Trend grafiğinin tek noktası.
-struct TrendPoint: Identifiable, Equatable, Sendable {
-    let id: Date
-    let date: Date
-    let label: String
-    let income: Double
-    let expense: Double
-
-    var net: Double { income - expense }
-}
-
 /// İki dönemin karşılaştırması (bu ay ↔ geçen ay gibi).
 struct PeriodComparison: Equatable, Sendable {
     let current: PeriodSummary

@@ -4,7 +4,6 @@ struct PlannedPaymentRowView: View {
 
     let payment: PlannedPayment
     let category: Category?
-    let bankName: String?
     let secondaryAmountText: String?
 
     var body: some View {
@@ -22,10 +21,6 @@ struct PlannedPaymentRowView: View {
                 HStack(spacing: 5) {
                     Image(systemName: payment.paymentMethod.systemImage)
                     Text(payment.paymentMethod.shortTitle)
-                    if let bankName {
-                        Text("·")
-                        Text(bankName).lineLimit(1)
-                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

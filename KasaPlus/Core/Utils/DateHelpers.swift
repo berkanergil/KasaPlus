@@ -50,6 +50,16 @@ enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Çip menüsünde ve şimdiki dönem için: "Bugün", "Bu hafta", "Bu ay", "Bu yıl".
+    var currentTitle: String {
+        switch self {
+        case .today: return L10n.text("Bugün")
+        case .week: return L10n.text("Bu hafta")
+        case .month: return L10n.text("Bu ay")
+        case .year: return L10n.text("Bu yıl")
+        }
+    }
+
     /// Bu dönemin bir birim öncesi/sonrası için takvim bileşeni.
     var calendarComponent: Calendar.Component {
         switch self {

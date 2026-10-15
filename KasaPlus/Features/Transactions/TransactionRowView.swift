@@ -4,7 +4,6 @@ struct TransactionRowView: View {
 
     let transaction: FinanceTransaction
     let category: Category?
-    let bankName: String?
     let converter: CurrencyConverter
 
     var body: some View {
@@ -23,13 +22,13 @@ struct TransactionRowView: View {
                     Image(systemName: transaction.paymentMethod.systemImage)
                     Text(transaction.paymentMethod.shortTitle)
 
-                    if let bankName {
-                        Text("·")
-                        Text(bankName).lineLimit(1)
-                    }
                     if let note = transaction.note, !note.isEmpty {
                         Text("·")
                         Text(note).lineLimit(1)
+                    }
+                    if transaction.hasReceipt {
+                        Image(systemName: "paperclip")
+                            .accessibilityLabel("Fiş var")
                     }
                     if let frequency = transaction.recurrenceFrequency {
                         Text("·")
@@ -67,7 +66,6 @@ struct TransactionRowView: View {
         let typeText = transaction.type.title
         let amountText = Formatters.money(transaction.amount, currency: transaction.currency)
         let categoryText = category?.name ?? L10n.text("Silinmiş kategori")
-        let bankText = bankName.map { ", \($0)" } ?? ""
-        return "\(typeText), \(categoryText), \(amountText), \(transaction.paymentMethod.title)\(bankText)"
+        return "\(typeText), \(categoryText), \(amountText), \(transaction.paymentMethod.title)"
     }
 }

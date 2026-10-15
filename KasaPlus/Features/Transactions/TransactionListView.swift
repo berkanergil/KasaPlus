@@ -60,10 +60,18 @@ struct TransactionListView: View {
             Section {
                 VStack(spacing: 12) {
                     ScreenHeader(title: "İşlemler") {
-                        TransactionFilterMenu(viewModel: viewModel)
-                        addMenu
+                        // iOS 26'da ekleme, sekme çubuğunun üstündeki araç çubuğunda.
+                        if #available(iOS 26.0, *) {} else { addMenu }
                     }
                     InlineSearchField(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
+                    FilterChipRow {
+                        PeriodChip(
+                            period: $viewModel.period,
+                            offset: $viewModel.periodOffset,
+                            allTime: $viewModel.showsAllTime
+                        )
+                        TransactionFilterChips(viewModel: viewModel)
+                    }
                 }
             }
             .listRowBackground(Color.clear)
@@ -71,14 +79,6 @@ struct TransactionListView: View {
 
             Section {
                 VStack(spacing: 14) {
-                    if !viewModel.showsAllTime {
-                        PeriodNavigator(
-                            period: $viewModel.period,
-                            offset: $viewModel.periodOffset,
-                            range: viewModel.range
-                        )
-                    }
-
                     HStack(spacing: 12) {
                         SummaryTile(
                             title: L10n.text("Gelir"),
@@ -105,20 +105,6 @@ struct TransactionListView: View {
                         )
                     }
 
-                    Toggle("Tüm zamanları göster", isOn: $viewModel.showsAllTime)
-                        .font(.footnote)
-                        .onChange(of: viewModel.showsAllTime) { _, _ in viewModel.load() }
-
-                    if viewModel.filter.isActive {
-                        HStack {
-                            Label(filterSummary(viewModel.filter.activeCriteriaCount), systemImage: "line.3.horizontal.decrease")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Button("Temizle") { viewModel.resetFilter() }
-                                .font(.caption.weight(.semibold))
-                        }
-                    }
                 }
                 .padding(.vertical, 4)
             }
@@ -133,8 +119,7 @@ struct TransactionListView: View {
                                 TransactionRowView(
                                     transaction: item,
                                     category: viewModel.category(for: item),
-                                    bankName: session.bankName(id: item.bankID),
-                                    converter: currentConverter
+                                        converter: currentConverter
                                 )
                             }
                             .buttonStyle(.plain)
@@ -190,6 +175,7 @@ struct TransactionListView: View {
         .onChange(of: viewModel.filter) { _, _ in viewModel.load() }
         .onChange(of: viewModel.period) { _, _ in viewModel.load() }
         .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
+        .onChange(of: viewModel.showsAllTime) { _, _ in viewModel.load() }
         .refreshable {
             await exchangeRates.refresh()
             viewModel.load()
@@ -212,11 +198,6 @@ struct TransactionListView: View {
             HeaderIconLabel(systemName: "plus")
         }
         .accessibilityLabel("Yeni işlem")
-    }
-
-    /// "1 filtre etkin" / "3 filtre etkin" — İngilizcede tekil/çoğul ayrımı için iki anahtar.
-    private func filterSummary(_ count: Int) -> String {
-        count == 1 ? L10n.text("1 filtre etkin") : L10n.format("%lld filtre etkin", count)
     }
 
     // MARK: - Kurulum

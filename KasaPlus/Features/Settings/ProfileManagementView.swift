@@ -8,9 +8,8 @@ struct ProfileManagementView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
 
-    /// Ad girme penceresi: `nil` kapalı; `id` nil ise yeni profil.
-    @State private var nameRequest: ProfileDraft?
-    @State private var nameText = ""
+    /// Profil düzenleme sayfası: `id` nil ise yeni profil.
+    @State private var editorRequest: ProfileEditorRequest?
     @State private var pendingDeletion: Profile?
     @State private var pendingDeletionCount = 0
 
@@ -20,8 +19,7 @@ struct ProfileManagementView: View {
                 Section {
                     ForEach(session.profiles) { profile in
                         Button {
-                            nameText = profile.name
-                            nameRequest = ProfileDraft(profile: profile)
+                            editorRequest = ProfileEditorRequest(draft: ProfileDraft(profile: profile))
                         } label: {
                             row(for: profile)
                         }
@@ -38,7 +36,7 @@ struct ProfileManagementView: View {
                         }
                     }
                 } footer: {
-                    Text("İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın.")
+                    Text("İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın.")
                 }
             }
             .navigationTitle("Profiller")
@@ -49,31 +47,15 @@ struct ProfileManagementView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        nameText = ""
-                        nameRequest = ProfileDraft(name: "")
+                        editorRequest = ProfileEditorRequest(draft: ProfileDraft(name: ""))
                     } label: {
                         Image(systemName: "plus")
                     }
                     .accessibilityLabel("Yeni profil")
                 }
             }
-            .alert(
-                nameRequest?.id == nil ? L10n.text("Yeni profil") : L10n.text("Profili yeniden adlandır"),
-                isPresented: Binding(
-                    get: { nameRequest != nil },
-                    set: { if !$0 { nameRequest = nil } }
-                )
-            ) {
-                TextField("Örn. İş", text: $nameText)
-                    .textInputAutocapitalization(.words)
-                Button("Vazgeç", role: .cancel) { nameRequest = nil }
-                Button("Kaydet") {
-                    if var draft = nameRequest {
-                        draft.name = nameText
-                        if draft.isValid { session.saveProfile(draft) }
-                    }
-                    nameRequest = nil
-                }
+            .sheet(item: $editorRequest) { request in
+                ProfileEditorView(draft: request.draft)
             }
             .confirmationDialog(
                 L10n.format("%@ profilini sil", "\"\(pendingDeletion?.name ?? "")\""),
@@ -104,7 +86,14 @@ struct ProfileManagementView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 let count = session.profileRecordCount(id: profile.id)
-                Text(count == 0 ? L10n.text("Kayıt yok") : L10n.format("%lld kayıt", count))
+                Text(
+                    [
+                        count == 0 ? L10n.text("Kayıt yok") : L10n.format("%lld kayıt", count),
+                        profile.mainCurrency?.displayName,
+                    ]
+                    .compactMap { $0 }
+                    .joined(separator: " · ")
+                )
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -150,6 +139,66 @@ struct ProfileManagementView: View {
             }
         }
         Button("Vazgeç", role: .cancel) { pendingDeletion = nil }
+    }
+}
+
+// MARK: - Profil ekleme / düzenleme
+
+struct ProfileEditorRequest: Identifiable {
+    let id = UUID()
+    var draft: ProfileDraft
+}
+
+/// Profil adı ve (isteğe bağlı) profile özel ana para birimi.
+struct ProfileEditorView: View {
+
+    @Environment(AppSession.self) private var session
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+
+    @State var draft: ProfileDraft
+    @FocusState private var isNameFocused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Ad") {
+                    TextField("Örn. İş", text: $draft.name)
+                        .textInputAutocapitalization(.words)
+                        .focused($isNameFocused)
+                }
+                Section {
+                    Picker(selection: $draft.mainCurrency) {
+                        Text(L10n.format("Varsayılan (%@)", settings.defaultMainCurrency.displayName))
+                            .tag(Currency?.none)
+                        ForEach(Currency.allCases) { currency in
+                            Text(currency.title).tag(Currency?.some(currency))
+                        }
+                    } label: {
+                        Text("Ana para birimi")
+                    }
+                    .pickerStyle(.menu)
+                } footer: {
+                    Text("Bu profilin özet ve raporları seçilen para biriminde gösterilir.")
+                }
+            }
+            .navigationTitle(draft.id == nil ? L10n.text("Yeni profil") : L10n.text("Profili düzenle"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Vazgeç") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Kaydet") {
+                        if session.saveProfile(draft) { dismiss() }
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!draft.isValid)
+                }
+            }
+            .task { if draft.id == nil { isNameFocused = true } }
+        }
+        .presentationDetents([.medium])
     }
 }
 

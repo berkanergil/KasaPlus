@@ -15,6 +15,16 @@ struct RootView: View {
 
     @State private var session: AppSession?
     @State private var isRestoringSession = true
+    @State private var showsSplash = Self.splashEnabled
+
+    /// Ekran görüntüsü kipinde açılış animasyonu gösterilmez.
+    private static var splashEnabled: Bool {
+        #if DEBUG
+        return !ScreenshotSeeder.isRequested && !ScreenshotSeeder.isSignInRequested
+        #else
+        return true
+        #endif
+    }
 
     var body: some View {
         ZStack {
@@ -26,6 +36,15 @@ struct RootView: View {
                 LockedView()
                     .transition(.opacity)
             }
+
+            // Açılış animasyonu; bitince içerik yumuşakça öne çıkar.
+            if showsSplash {
+                SplashView(isReady: !isRestoringSession) {
+                    withAnimation(.easeOut(duration: 0.35)) { showsSplash = false }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 1.06)))
+                .zIndex(1)
+            }
         }
         .animation(.easeInOut(duration: 0.2), value: lockService.isLocked)
         .task {
@@ -34,8 +53,15 @@ struct RootView: View {
         .onChange(of: authService.currentUser) { _, newUser in
             rebuildSession(for: newUser)
         }
-        // Apple Watch özetini güncel tut
-        .onChange(of: session?.dataVersion) { _, _ in WatchSyncService.shared.pushSnapshot() }
+        // Veri değişince: Watch ve widget özeti, bütçe uyarıları, haftalık özet
+        .onChange(of: session?.dataVersion) { _, _ in dataDidChange() }
+        // Etkin profilin para birimi tüm ekranlarda ana para birimi olur.
+        .onChange(of: session?.activeProfileCurrency) { _, currency in
+            settings.profileCurrencyOverride = currency
+        }
+        .onChange(of: settings.weeklySummaryEnabled) { _, _ in scheduleWeeklySummary() }
+        // Widget ve Kontrol Merkezi bağlantıları: kasaplus://add/expense
+        .onOpenURL { url in QuickAddRouter.shared.handle(url) }
         .onChange(of: settings.mainCurrency) { _, _ in WatchSyncService.shared.pushSnapshot() }
         .onChange(of: settings.defaultEntryCurrency) { _, _ in WatchSyncService.shared.pushSnapshot() }
         .onChange(of: settings.language) { _, _ in WatchSyncService.shared.pushSnapshot() }
@@ -44,6 +70,8 @@ struct RootView: View {
             guard newPhase == .active else { return }
             // iCloud'dan gelen profiller ve profili olmayan eski kayıtlar
             session?.refreshProfilesAfterSync()
+            // Eylem Düğmesi / Kontrol Merkezi'nden gelen yeni kayıt isteği
+            QuickAddRouter.shared.consumePendingRequest()
             Task {
                 await exchangeRates.refreshIfNeeded()
             }
@@ -52,7 +80,9 @@ struct RootView: View {
 
     @ViewBuilder
     private var content: some View {
-        if isRestoringSession {
+        if PersistenceController.didFailToOpenStore {
+            StoreUnavailableView()
+        } else if isRestoringSession {
             LaunchPlaceholderView()
         } else if let session {
             MainTabView()
@@ -83,6 +113,38 @@ struct RootView: View {
         await exchangeRates.refreshIfNeeded()
         await notificationService.refreshAuthorizationStatus()
         session?.scheduleReminders()
+        evaluateBudgets()
+        scheduleWeeklySummary()
+    }
+
+    /// Profilin para birimine (`nil`: varsayılan) çeviren dönüştürücü.
+    private func converter(for currency: Currency?) -> CurrencyConverter {
+        CurrencyConverter(snapshot: exchangeRates.snapshot, mainCurrency: currency ?? settings.defaultMainCurrency)
+    }
+
+    private func dataDidChange() {
+        WatchSyncService.shared.pushSnapshot()
+        evaluateBudgets()
+        scheduleWeeklySummary()
+    }
+
+    private func evaluateBudgets() {
+        guard let session else { return }
+        var notify = true
+        #if DEBUG
+        // Ekran görüntüsü kipinde bildirim görüntüye girmesin.
+        notify = !ScreenshotSeeder.isRequested
+        #endif
+        BudgetAlertService.evaluate(session: session, converter: converter(for:), notify: notify)
+    }
+
+    private func scheduleWeeklySummary() {
+        guard let session, notificationService.isAuthorized else { return }
+        WeeklySummaryScheduler.schedule(
+            session: session,
+            settings: settings,
+            converter: converter(for: session.activeProfileCurrency)
+        )
     }
 
     private func rebuildSession(for user: AuthenticatedUser?) {
@@ -98,25 +160,22 @@ struct RootView: View {
                 notificationService: notificationService
             )
         }
+        settings.profileCurrencyOverride = session?.activeProfileCurrency
     }
 
     private func attachWatchSync() {
-        WatchSyncService.shared.attach(session: session, settings: settings) { [exchangeRates, settings] in
-            CurrencyConverter(snapshot: exchangeRates.snapshot, mainCurrency: settings.mainCurrency)
+        WatchSyncService.shared.attach(session: session, settings: settings) { [exchangeRates, settings] currency in
+            CurrencyConverter(snapshot: exchangeRates.snapshot, mainCurrency: currency ?? settings.defaultMainCurrency)
         }
     }
 }
 
-/// Oturum geri yüklenirken görünen kısa geçiş ekranı.
+/// Oturum geri yüklenirken açılış animasyonunun arkasında kalan zemin.
+/// (Animasyon kapalıysa — ekran görüntüsü kipi — kısa süre görünür.)
 private struct LaunchPlaceholderView: View {
     var body: some View {
-        VStack(spacing: 16) {
-            AppLogoMark(size: 72)
-            ProgressView()
-                .controlSize(.small)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        Color("LaunchBackground")
+            .ignoresSafeArea()
     }
 }
 
@@ -132,5 +191,18 @@ struct AppLogoMark: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
             .accessibilityHidden(true)
+    }
+}
+
+/// Diskteki veriler açılamadığında: boş bir uygulama göstermek yerine verilerin
+/// silinmediğini anlatır ve uygulamanın silinmemesini ister.
+private struct StoreUnavailableView: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("Verileriniz şu an açılamadı", systemImage: "externaldrive.badge.exclamationmark")
+        } description: {
+            Text("Kayıtlarınız silinmedi, cihazınızda ve iCloud'da duruyor. Lütfen uygulamayı silmeyin. Uygulamayı kapatıp yeniden açın; sorun sürerse telefonu yeniden başlatın ya da güncellemeyi bekleyin.")
+        }
+        .background(Color(.systemGroupedBackground))
     }
 }

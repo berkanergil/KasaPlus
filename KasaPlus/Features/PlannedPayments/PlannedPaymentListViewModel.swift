@@ -14,12 +14,19 @@ final class PlannedPaymentListViewModel {
     }
 
     private(set) var sections: [Section] = []
-    private(set) var pendingTotal: Double = 0
+    /// Seçili tarih aralığında vadesi gelen ödemelerin toplamları.
+    private(set) var rangePending: Double = 0
+    private(set) var rangePaid: Double = 0
     private(set) var overdueCount: Int = 0
     private(set) var hasUnconvertedAmounts = false
 
-    /// Ödenenler de gösterilsin mi?
+    /// Tamamlanan (ödenen) ödemeler listede gösterilsin mi?
     var showsPaid = false
+    /// Toplam kartının aralığı; geçmiş ve gelecek dönemler seçilebilir.
+    var period: ReportPeriod = .month
+    var periodOffset = 0
+
+    var range: PeriodRange { PeriodRange.make(period: period, offset: periodOffset) }
 
     @ObservationIgnored private let session: AppSession
     @ObservationIgnored private var converter: CurrencyConverter
@@ -63,14 +70,18 @@ final class PlannedPaymentListViewModel {
         sections = result
         overdueCount = overdue.count
 
-        var total: Double = 0
+        // Seçili aralıkta vadesi olanlar: bekleyen ve ödenen ayrı toplanır.
+        let currentRange = range
+        var pendingSum: Double = 0
+        var paidSum: Double = 0
         var missingRate = false
-        for payment in pending {
+        for payment in all where currentRange.contains(payment.dueDate) && payment.status != .cancelled {
             let (value, converted) = converter.convertForReporting(payment.amount, from: payment.currency)
             if !converted { missingRate = true }
-            total += value
+            if payment.status == .paid { paidSum += value } else { pendingSum += value }
         }
-        pendingTotal = total
+        rangePending = pendingSum
+        rangePaid = paidSum
         hasUnconvertedAmounts = missingRate
     }
 
@@ -78,10 +89,6 @@ final class PlannedPaymentListViewModel {
 
     func category(for payment: PlannedPayment) -> Category? {
         session.category(id: payment.categoryID)
-    }
-
-    func bankName(for payment: PlannedPayment) -> String? {
-        session.bankName(id: payment.bankID)
     }
 
     func secondaryAmountText(for payment: PlannedPayment) -> String? {

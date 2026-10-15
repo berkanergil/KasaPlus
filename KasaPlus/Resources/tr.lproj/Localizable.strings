@@ -3,7 +3,6 @@
    Bu dosya olmadan iOS, Türkçe cihazlarda tek yerelleştirme olan en.lproj'a düşerdi. */
 
 /* Navigation and common actions */
-"Özet" = "Özet";
 "İşlemler" = "İşlemler";
 "Planlı" = "Planlı";
 "Planlı Ödemeler" = "Planlı Ödemeler";
@@ -25,7 +24,6 @@
 "Ödedim, gidere ekle" = "Ödedim, gidere ekle";
 "Yeni işlem" = "Yeni işlem";
 "Yeni planlı ödeme" = "Yeni planlı ödeme";
-"Yeni banka" = "Yeni banka";
 "Yeni kategori" = "Yeni kategori";
 
 /* General fields */
@@ -42,12 +40,6 @@
 "Tarih ve saat" = "Tarih ve saat";
 "Not (opsiyonel)" = "Not (opsiyonel)";
 "Seçilmedi" = "Seçilmedi";
-"Sıfırla" = "Sıfırla";
-"Başlangıç tarihi" = "Başlangıç tarihi";
-"Bitiş tarihi" = "Bitiş tarihi";
-"Tekrarlama" = "Tekrarlama";
-"Tekrarlayan kayıt" = "Tekrarlayan kayıt";
-"Tekrarlayan ödeme" = "Tekrarlayan ödeme";
 "Hatırlat" = "Hatırlat";
 "Vade" = "Vade";
 "Vade tarihi" = "Vade tarihi";
@@ -63,8 +55,6 @@
 "Planlı Ödemeyi Düzenle" = "Planlı Ödemeyi Düzenle";
 "Ödeme planla" = "Ödeme planla";
 "Ödeme yöntemi" = "Ödeme yöntemi";
-"Tüm zamanları göster" = "Tüm zamanları göster";
-"Ödenenleri göster" = "Ödenenleri göster";
 "Gecikmiş" = "Gecikmiş";
 "Hatırlatmalara izin ver" = "Hatırlatmalara izin ver";
 "Hatırlatmaları da iptal edilecek. Bu işlem geri alınamaz." = "Hatırlatmaları da iptal edilecek. Bu işlem geri alınamaz.";
@@ -73,24 +63,17 @@
 "Bu tür için kategori yok." = "Bu tür için kategori yok.";
 "Bu türde kategori yok. Ayarlar > Kategoriler'den ekleyin." = "Bu türde kategori yok. Ayarlar > Kategoriler'den ekleyin.";
 "Gider kategorisi yok. Ayarlar > Kategoriler'den ekleyin." = "Gider kategorisi yok. Ayarlar > Kategoriler'den ekleyin.";
-"Banka yok. Ayarlar > Bankalar'dan ekleyin." = "Banka yok. Ayarlar > Bankalar'dan ekleyin.";
-"Kayıtlı banka yok." = "Kayıtlı banka yok.";
 "Kategori bulunamadı." = "Kategori bulunamadı.";
-"Silinmiş banka" = "Silinmiş banka";
 "Silinmiş kategori" = "Silinmiş kategori";
 "Filtrele" = "Filtrele";
-"Tüm filtreleri temizle" = "Tüm filtreleri temizle";
 "Filtreleri değiştirerek tekrar deneyin." = "Filtreleri değiştirerek tekrar deneyin.";
 "Kayıt yok" = "Kayıt yok";
 "Sonuç bulunamadı" = "Sonuç bulunamadı";
 
 /* Dashboard and reports */
-"Net Bakiye" = "Net Bakiye";
 "Yaklaşan Ödemeler" = "Yaklaşan Ödemeler";
 "En Çok Harcama" = "En Çok Harcama";
-"Son İşlemler" = "Son İşlemler";
 "Toplam" = "Toplam";
-"Trend" = "Trend";
 "Kategori Dağılımı" = "Kategori Dağılımı";
 "Dönem Karşılaştırması" = "Dönem Karşılaştırması";
 "Dönem" = "Dönem";
@@ -102,16 +85,10 @@
 "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin." = "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin.";
 "Haftalık, aylık ve yıllık kırılımlar." = "Haftalık, aylık ve yıllık kırılımlar.";
 "Tüm zamanlar" = "Tüm zamanlar";
-"Toplam Gelir" = "Toplam Gelir";
-"Toplam Gider" = "Toplam Gider";
 
 /* Categories and banks */
 "Kategoriler" = "Kategoriler";
-"Bankalar" = "Bankalar";
-"Banka Yönetimi" = "Banka Yönetimi";
-"Bankayı Düzenle" = "Bankayı Düzenle";
 "Kategoriyi Düzenle" = "Kategoriyi Düzenle";
-"Banka adı" = "Banka adı";
 "Kategori adı" = "Kategori adı";
 "Ad" = "Ad";
 "Renk" = "Renk";
@@ -120,8 +97,6 @@
 "Simge seçeneği" = "Simge seçeneği";
 "Gider kategorisi" = "Gider kategorisi";
 "Gelir kategorisi" = "Gelir kategorisi";
-"Kayıtlı banka yok. Sağ üstteki + ile ekleyebilirsiniz." = "Kayıtlı banka yok. Sağ üstteki + ile ekleyebilirsiniz.";
-"Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki banka listesinde de geçerlidir." = "Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki banka listesinde de geçerlidir.";
 "Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki kategori seçiminde de geçerlidir." = "Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki kategori seçiminde de geçerlidir.";
 
 /* Settings */
@@ -160,7 +135,6 @@
 "Başlık — örn. Dükkân kirası" = "Başlık — örn. Dükkân kirası";
 "Örn. 3 aylık peşin" = "Örn. 3 aylık peşin";
 "Örn. Market alışverişi" = "Örn. Market alışverişi";
-"Örn. Garanti BBVA" = "Örn. Garanti BBVA";
 "Örn. Kozmetik Satışı" = "Örn. Kozmetik Satışı";
 "1 gün" = "1 gün";
 "3 gün" = "3 gün";
@@ -168,7 +142,6 @@
 "15 gün" = "15 gün";
 "1 ay" = "1 ay";
 "Yeni Planlı Ödeme" = "Yeni Planlı Ödeme";
-"Yeni Banka" = "Yeni Banka";
 "Yeni Kategori" = "Yeni Kategori";
 
 /* Static enum and preference values */
@@ -200,12 +173,9 @@
 "İngiliz Sterlini" = "İngiliz Sterlini";
 
 /* Dynamic format strings used through L10n.format */
-"%lld kayıt oluşturulacak" = "%lld kayıt oluşturulacak";
-"%lld planlı ödeme oluşturulacak" = "%lld planlı ödeme oluşturulacak";
 "%lld işlem" = "%lld işlem";
 "%lld ödeme" = "%lld ödeme";
 "%lld× ertelendi" = "%lld× ertelendi";
-"%lld filtre etkin" = "%lld filtre etkin";
 "Gelirin %@'i gidere gitti." = "Gelirin %@'i gidere gitti.";
 "Bu dönemde %@ kaydı yok." = "Bu dönemde %@ kaydı yok.";
 "%@ — %@ tutarında bir gider kaydı oluşturulacak." = "%@ — %@ tutarında bir gider kaydı oluşturulacak.";
@@ -215,7 +185,6 @@
 "%@ ödendi olarak işaretlendi ve giderlere eklendi." = "%@ ödendi olarak işaretlendi ve giderlere eklendi.";
 "İşlem tamamlanamadı: %@" = "İşlem tamamlanamadı: %@";
 "Giriş tamamlanamadı: %@" = "Giriş tamamlanamadı: %@";
-"Son güncelleme: %@" = "Son güncelleme: %@";
 "%lld gün kaldı" = "%lld gün kaldı";
 "%lld gün gecikti" = "%lld gün gecikti";
 "Ödendi · %@" = "Ödendi · %@";
@@ -273,13 +242,9 @@
 "Filtreleri temizle" = "Filtreleri temizle";
 "Gider ekle" = "Gider ekle";
 "Hazır kategori" = "Hazır kategori";
-"Bankayı sil" = "Bankayı sil";
 "Planlanan ödemeyi sil" = "Planlanan ödemeyi sil";
-"%@ silinecek." = "%@ silinecek.";
 "%@ kategorisi silinecek." = "%@ kategorisi silinecek.";
-"%@ bankasına bağlı %lld işlem var. Banka silinse de işlemleriniz korunur; listede \"Silinmiş banka\" olarak görünür." = "%@ bankasına bağlı %lld işlem var. Banka silinse de işlemleriniz korunur; listede \"Silinmiş banka\" olarak görünür.";
 "%@ kategorisine bağlı %lld işlem var. Kategori silinse de işlemleriniz korunur; listede \"Silinmiş kategori\" olarak görünür." = "%@ kategorisine bağlı %lld işlem var. Kategori silinse de işlemleriniz korunur; listede \"Silinmiş kategori\" olarak görünür.";
-"Başlangıç ve bitiş günleri dahil olmak üzere seçilen her dönem için ayrı bir gelir/gider kaydı oluşturulur." = "Başlangıç ve bitiş günleri dahil olmak üzere seçilen her dönem için ayrı bir gelir/gider kaydı oluşturulur.";
 
 /* Cloud backup and exchange rates */
 "Bulut yedekleme yapılandırılmadı" = "Bulut yedekleme yapılandırılmadı";
@@ -289,11 +254,9 @@
 "Henüz yedeklenmedi" = "Henüz yedeklenmedi";
 "Yedekleme tamamlandı." = "Yedekleme tamamlandı.";
 "Yedekleme yapılamadı." = "Yedekleme yapılamadı.";
-"Kur henüz güncellenmedi" = "Kur henüz güncellenmedi";
 "Kur bilgisi güncellenemedi. Son bilinen kur kullanılıyor." = "Kur bilgisi güncellenemedi. Son bilinen kur kullanılıyor.";
 "Veriler uygulama her açıldığında ve arka planda düzenli olarak yedeklenir." = "Veriler uygulama her açıldığında ve arka planda düzenli olarak yedeklenir.";
 "Uygulama tam fonksiyonel çalışmakta olup, cihazınızdaki veriler iCloud aracılığıyla yedeklenebilir." = "Uygulama tam fonksiyonel çalışmakta olup, cihazınızdaki veriler iCloud aracılığıyla yedeklenebilir.";
-"Bazı işlemlerin kuru bulunamadı; tutarlar çevrilmeden toplandı. İnternet bağlantısı gelince kur güncellenecek." = "Bazı işlemlerin kuru bulunamadı; tutarlar çevrilmeden toplandı. İnternet bağlantısı gelince kur güncellenecek.";
 "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı." = "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı.";
 
 /* Notifications */
@@ -308,17 +271,10 @@
 "Günaydın" = "Günaydın";
 "İyi günler" = "İyi günler";
 "İyi akşamlar" = "İyi akşamlar";
-"Geçen haftaya göre" = "Geçen haftaya göre";
-"Geçen aya göre" = "Geçen aya göre";
-"Geçen yıla göre" = "Geçen yıla göre";
 "Geçen hafta" = "Geçen hafta";
 "Geçen ay" = "Geçen ay";
 "Geçen yıl" = "Geçen yıl";
-"Günlük kırılım" = "Günlük kırılım";
-"Aylık kırılım" = "Aylık kırılım";
-"Bekleyen toplam" = "Bekleyen toplam";
 "Planlı ödeme yok" = "Planlı ödeme yok";
-"Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Vadeden 1 hafta ve 1 gün önce hatırlatırız." = "Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Vadeden 1 hafta ve 1 gün önce hatırlatırız.";
 "%@ artış" = "%@ artış";
 "%@ azalış" = "%@ azalış";
 
@@ -403,10 +359,8 @@
 "İş" = "İş";
 "Profiller" = "Profiller";
 "Yeni profil" = "Yeni profil";
-"Profili yeniden adlandır" = "Profili yeniden adlandır";
 "Örn. İş" = "Örn. İş";
 "%@ profilini sil" = "%@ profilini sil";
-"İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın." = "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın.";
 "%lld kayıt" = "%lld kayıt";
 "Bu profilde kayıt yok." = "Bu profilde kayıt yok.";
 "Bu profilde %lld kayıt (işlem ve planlı ödeme) var. Bu kayıtlara ne olsun?" = "Bu profilde %lld kayıt (işlem ve planlı ödeme) var. Bu kayıtlara ne olsun?";
@@ -421,22 +375,17 @@
 "Hepsini tek seferde gir" = "Hepsini tek seferde gir";
 "\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet." = "\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet.";
 "Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör.";
-"Düne göre" = "Düne göre";
-"Saatlik kırılım" = "Saatlik kırılım";
 "Satır ekle" = "Satır ekle";
 "Satırı sil" = "Satırı sil";
 "Sonraki" = "Sonraki";
-"Ayrıntılar" = "Ayrıntılar";
 "Kayıt %lld" = "Kayıt %lld";
 "Tutar ve kategori gerekli" = "Tutar ve kategori gerekli";
 "Kategori seçin" = "Kategori seçin";
 "%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin." = "%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin.";
-"Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun." = "Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun.";
 "Gelir kategorileri" = "Gelir kategorileri";
 "Gider kategorileri" = "Gider kategorileri";
 "Kullanımda" = "Kullanımda";
 "Notlarda ara" = "Notlarda ara";
-"1 filtre etkin" = "1 filtre etkin";
 "Gelir Kategorileri" = "Gelir Kategorileri";
 "Gider Kategorileri" = "Gider Kategorileri";
 "Tercihler" = "Tercihler";
@@ -445,5 +394,131 @@
 "Açık · %lld" = "Açık · %lld";
 "Kapalı" = "Kapalı";
 "İzin ver" = "İzin ver";
-"Güncelle" = "Güncelle";
-"Kasa+ %@ · iCloud ile yedekleniyor" = "Kasa+ %@ · iCloud ile yedekleniyor";
+
+/* 1.5: bütçe, fiş, favoriler, dışa aktarma, Siri soruları, haftalık özet, hızlı kayıt */
+"bugün" = "bugün";
+"bu hafta" = "bu hafta";
+"bu ay" = "bu ay";
+"bu yıl" = "bu yıl";
+"Bu ay" = "Bu ay";
+"Bu yıl" = "Bu yıl";
+"Kategori Harcaması" = "Kategori Harcaması";
+"Bir kategoride seçilen dönemde ne kadar harcadığını söyler." = "Bir kategoride seçilen dönemde ne kadar harcadığını söyler.";
+"%@ %@ için %@ harcadın." = "%@ %@ için %@ harcadın.";
+"%@ %@ için harcaman yok." = "%@ %@ için harcaman yok.";
+"Seçilen dönemde en çok harcama yaptığın kategorileri söyler." = "Seçilen dönemde en çok harcama yaptığın kategorileri söyler.";
+"%@ harcama kaydın yok." = "%@ harcama kaydın yok.";
+"Ardından %@ geliyor." = "Ardından %@ geliyor.";
+"%@ en çok %@ için harcadın: %@ (toplamın %@'i)." = "%@ en çok %@ için harcadın: %@ (toplamın %@'i).";
+"Bütçe · %@" = "Bütçe · %@";
+"Excel (CSV)" = "Excel (CSV)";
+"PDF raporu" = "PDF raporu";
+"Dışa aktar" = "Dışa aktar";
+"Varsayılan (%@)" = "Varsayılan (%@)";
+"Bu profilin özet ve raporları seçilen para biriminde gösterilir." = "Bu profilin özet ve raporları seçilen para biriminde gösterilir.";
+"Profili düzenle" = "Profili düzenle";
+"Bütçeler" = "Bütçeler";
+"Haftalık özet" = "Haftalık özet";
+"Fiş" = "Fiş";
+"Sık kullanılanlar" = "Sık kullanılanlar";
+"Fiş var" = "Fiş var";
+"Bütçe uyarısı" = "Bütçe uyarısı";
+"%@ bütçesini aştın: %@." = "%@ bütçesini aştın: %@.";
+"%@ bütçesinin %%80'ine ulaştın: %@." = "%@ bütçesinin %%80'ine ulaştın: %@.";
+"Bu hafta hiç harcama girmedin. Eklemeyi unuttuğun bir şey var mı?" = "Bu hafta hiç harcama girmedin. Eklemeyi unuttuğun bir şey var mı?";
+"Bu hafta %@ harcadın." = "Bu hafta %@ harcadın.";
+"Bu hafta %@ harcadın; geçen haftayla aynı." = "Bu hafta %@ harcadın; geçen haftayla aynı.";
+"Bu hafta %@ harcadın; geçen haftadan %@ az." = "Bu hafta %@ harcadın; geçen haftadan %@ az.";
+"Bu hafta %@ harcadın; geçen haftadan %@ fazla." = "Bu hafta %@ harcadın; geçen haftadan %@ fazla.";
+"Not" = "Not";
+"Var" = "Var";
+"%@ tarihinde oluşturuldu." = "%@ tarihinde oluşturuldu.";
+"Henüz bütçe yok. Tüm giderler ya da bir kategori için aylık limit belirleyin." = "Henüz bütçe yok. Tüm giderler ya da bir kategori için aylık limit belirleyin.";
+"Yeni bütçe" = "Yeni bütçe";
+"Yeni Bütçe" = "Yeni Bütçe";
+"Bütçeyi Düzenle" = "Bütçeyi Düzenle";
+"Bütçeler aylıktır; %80'e ulaşınca ve aşılınca bildirim gelir." = "Bütçeler aylıktır; %80'e ulaşınca ve aşılınca bildirim gelir.";
+"%@ profili için." = "%@ profili için.";
+"Kapsam" = "Kapsam";
+"Tüm giderler" = "Tüm giderler";
+"Aylık limit" = "Aylık limit";
+"Tutar %@ cinsindendir." = "Tutar %@ cinsindendir.";
+"%@ / %@" = "%@ / %@";
+"%@ kaldı" = "%@ kaldı";
+"%@ aşıldı" = "%@ aşıldı";
+"Fişi göster" = "Fişi göster";
+"Fiş eklendi" = "Fiş eklendi";
+"Fiş okunuyor…" = "Fiş okunuyor…";
+"Fişi kaldır" = "Fişi kaldır";
+"Fişi tara" = "Fişi tara";
+"Fotoğraflardan seç" = "Fotoğraflardan seç";
+"Fiş ekle" = "Fiş ekle";
+"Kayıt türü" = "Kayıt türü";
+"Hızlı Kayıt" = "Hızlı Kayıt";
+"Kasa+'yı yeni gider ya da gelir ekranıyla açar." = "Kasa+'yı yeni gider ya da gelir ekranıyla açar.";
+"${period} ${expenseCategory} harcaması" = "${period} ${expenseCategory} harcaması";
+"${period} en çok harcama" = "${period} en çok harcama";
+"Gelir ve giderlerin, tek dokunuşta." = "Gelir ve giderlerin, tek dokunuşta.";
+
+/* Sadeleştirme: Varlıklarım, filtre çipleri, hatırlatma seçenekleri, açılış sesi */
+"Vade anında" = "Vade anında";
+"30 dakika önce" = "30 dakika önce";
+"1 saat önce" = "1 saat önce";
+"3 saat önce" = "3 saat önce";
+"1 gün önce" = "1 gün önce";
+"3 gün önce" = "3 gün önce";
+"1 hafta önce" = "1 hafta önce";
+"Yinelenmesin" = "Yinelenmesin";
+"Her yarım saat" = "Her yarım saat";
+"Her saat" = "Her saat";
+"Her gün" = "Her gün";
+"Ödeme bekliyor: %@" = "Ödeme bekliyor: %@";
+"Varlıklarım" = "Varlıklarım";
+"Gelir ekle" = "Gelir ekle";
+"Açılış sesi" = "Açılış sesi";
+"iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; %lld ödemenin hatırlatması uygulamayı açtığınızda kurulacak." = "iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; %lld ödemenin hatırlatması uygulamayı açtığınızda kurulacak.";
+"Tüm para birimleri ≈ %@" = "Tüm para birimleri ≈ %@";
+"Yöntemlere göre · %@" = "Yöntemlere göre · %@";
+"Son hareketler · %@" = "Son hareketler · %@";
+"Bakiye" = "Bakiye";
+"Bu ay giren" = "Bu ay giren";
+"Bu ay çıkan" = "Bu ay çıkan";
+"Boş satırlar kaydedilmez." = "Boş satırlar kaydedilmez.";
+"Yöntem: %@" = "Yöntem: %@";
+"Para birimi: %@" = "Para birimi: %@";
+"Yinele" = "Yinele";
+"Hatırlatma" = "Hatırlatma";
+"Vade geçtikten sonra, ödendi olarak işaretleyene kadar seçilen sıklıkta yeniden hatırlatılır." = "Vade geçtikten sonra, ödendi olarak işaretleyene kadar seçilen sıklıkta yeniden hatırlatılır.";
+"Ne zaman" = "Ne zaman";
+"Tamamlananları gizle" = "Tamamlananları gizle";
+"Tamamlananları göster" = "Tamamlananları göster";
+"Bekleyen" = "Bekleyen";
+"Ödenen" = "Ödenen";
+"%@ vadeli ödemeler" = "%@ vadeli ödemeler";
+"%lld gecikmiş ödeme" = "%lld gecikmiş ödeme";
+"Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız." = "Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız.";
+"İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın." = "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın.";
+"Ödemeyi Düzenle" = "Ödemeyi Düzenle";
+"Döviz kurları" = "Döviz kurları";
+"Kurları güncelle" = "Kurları güncelle";
+"Güncellenemedi" = "Güncellenemedi";
+"Henüz güncellenmedi" = "Henüz güncellenmedi";
+"Bugün %@" = "Bugün %@";
+"Rapor" = "Rapor";
+"Tutar (%@)" = "Tutar (%@)";
+"Verileriniz şu an açılamadı" = "Verileriniz şu an açılamadı";
+"Kayıtlarınız silinmedi, cihazınızda ve iCloud'da duruyor. Lütfen uygulamayı silmeyin. Uygulamayı kapatıp yeniden açın; sorun sürerse telefonu yeniden başlatın ya da güncellemeyi bekleyin." = "Kayıtlarınız silinmedi, cihazınızda ve iCloud'da duruyor. Lütfen uygulamayı silmeyin. Uygulamayı kapatıp yeniden açın; sorun sürerse telefonu yeniden başlatın ya da güncellemeyi bekleyin.";
+"iCloud yedeği" = "iCloud yedeği";
+"Eşitle" = "Eşitle";
+"Kontrol ediliyor" = "Kontrol ediliyor";
+"Eşitleniyor" = "Eşitleniyor";
+"Eşit" = "Eşit";
+"Eşitlenmedi" = "Eşitlenmedi";
+"Son eşitleme: %@" = "Son eşitleme: %@";
+"Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi." = "Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi.";
+"iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur." = "iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur.";
+"Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın." = "Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın.";
+"iCloud depolama alanı dolu." = "iCloud depolama alanı dolu.";
+"İnternet bağlantısı yok." = "İnternet bağlantısı yok.";
+"iCloud'a giriş yapılmamış." = "iCloud'a giriş yapılmamış.";
+"iCloud ile eşitlenemedi." = "iCloud ile eşitlenemedi.";

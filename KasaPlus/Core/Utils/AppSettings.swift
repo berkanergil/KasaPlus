@@ -62,11 +62,46 @@ enum L10n {
 final class AppSettings {
 
     /// Raporlarda ve toplamlarda esas alınan para birimi (PRD 5.1.1 / 5.5).
+    /// Etkin profilin kendi para birimi varsa o döner; yazma her zaman
+    /// varsayılanı (`defaultMainCurrency`) değiştirir.
     var mainCurrency: Currency {
+        get { profileCurrencyOverride ?? storedMainCurrency }
+        set { defaultMainCurrency = newValue }
+    }
+
+    /// Kendi para birimi seçilmemiş profillerin kullandığı varsayılan.
+    var defaultMainCurrency: Currency {
         get { storedMainCurrency }
         set {
             storedMainCurrency = newValue
             defaults.set(newValue.rawValue, forKey: Keys.mainCurrency)
+        }
+    }
+
+    /// Etkin profilin para birimi (`RootView` profil değiştikçe günceller).
+    /// Kalıcı değildir; profil verisinin kendisinde saklanır.
+    var profileCurrencyOverride: Currency?
+
+    /// Açılışta kasa zili çalsın mı?
+    var launchSoundEnabled: Bool {
+        get { storedLaunchSoundEnabled }
+        set {
+            storedLaunchSoundEnabled = newValue
+            defaults.set(newValue, forKey: Keys.launchSound)
+        }
+    }
+
+    /// Açılış animasyonu `AppSettings` örneğine erişmeden okur.
+    nonisolated static var isLaunchSoundEnabled: Bool {
+        UserDefaults.standard.object(forKey: Keys.launchSound) as? Bool ?? true
+    }
+
+    /// Pazar akşamı haftalık harcama özeti bildirimi gönderilsin mi?
+    var weeklySummaryEnabled: Bool {
+        get { storedWeeklySummaryEnabled }
+        set {
+            storedWeeklySummaryEnabled = newValue
+            defaults.set(newValue, forKey: Keys.weeklySummary)
         }
     }
 
@@ -101,6 +136,8 @@ final class AppSettings {
     private var storedDefaultEntryCurrency: Currency
     private var storedAppearance: AppearanceMode
     private var storedLanguage: AppLanguage
+    private var storedWeeklySummaryEnabled: Bool
+    private var storedLaunchSoundEnabled: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -118,20 +155,26 @@ final class AppSettings {
         self.storedLanguage = AppLanguage(
             rawValue: defaults.string(forKey: AppLanguage.defaultsKey) ?? ""
         ) ?? .system
+        self.storedWeeklySummaryEnabled = defaults.object(forKey: Keys.weeklySummary) as? Bool ?? true
+        self.storedLaunchSoundEnabled = defaults.object(forKey: Keys.launchSound) as? Bool ?? true
     }
 
     /// Hesap silindiğinde çağrılır: kullanıcıya ait tercihler varsayılana döner.
     /// Uygulama dili kasıtlı olarak korunur — kişisel veri değil, arayüz tercihidir
     /// ve silme sonrası açılan giriş ekranının beklenmedik bir dile geçmesini önler.
     func resetForAccountDeletion() {
-        mainCurrency = .TRY
+        defaultMainCurrency = .TRY
+        profileCurrencyOverride = nil
         defaultEntryCurrency = .TRY
         appearance = .system
+        weeklySummaryEnabled = true
     }
 
     private enum Keys {
         static let mainCurrency = "settings.mainCurrency"
         static let defaultEntryCurrency = "settings.defaultEntryCurrency"
         static let appearance = "settings.appearance"
+        static let weeklySummary = "settings.weeklySummary"
+        nonisolated static let launchSound = "settings.launchSound"
     }
 }

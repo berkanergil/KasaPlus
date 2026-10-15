@@ -15,3 +15,9 @@
 "${applicationName} bakiyemi sor" = "Ask ${applicationName} for my balance";
 "${applicationName} bu ayın özetini sor" = "Ask ${applicationName} for this month's summary";
 "${applicationName} yaklaşan ödemelerimi sor" = "Ask ${applicationName} for my upcoming payments";
+"${applicationName} ${expenseCategory} için ne kadar harcadım" = "How much did I spend on ${expenseCategory} in ${applicationName}";
+"${applicationName} ${expenseCategory} harcamam" = "My ${expenseCategory} spending in ${applicationName}";
+"${applicationName} en çok neye harcadım" = "What did I spend the most on in ${applicationName}";
+"${applicationName} ${period} en çok neye harcadım" = "What did I spend the most on ${period} in ${applicationName}";
+"${applicationName} hızlı kayıt" = "Quick entry in ${applicationName}";
+"${applicationName} yeni ${kind}" = "New ${kind} in ${applicationName}";

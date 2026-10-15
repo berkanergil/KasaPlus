@@ -5,15 +5,19 @@ import SwiftData
 struct ProfileDraft: Equatable, Sendable {
     var id: UUID?
     var name: String
+    /// `nil`: Ayarlar'daki varsayılan ana para birimi.
+    var mainCurrency: Currency?
 
-    init(id: UUID? = nil, name: String) {
+    init(id: UUID? = nil, name: String, mainCurrency: Currency? = nil) {
         self.id = id
         self.name = name
+        self.mainCurrency = mainCurrency
     }
 
     init(profile: Profile) {
         self.id = profile.id
         self.name = profile.name
+        self.mainCurrency = profile.mainCurrency
     }
 
     var isValid: Bool {
@@ -78,6 +82,7 @@ final class SwiftDataProfileRepository: ProfileRepositoryProtocol {
             // Çiftler (bkz. ProfileMigrator) aynı adı taşısın.
             for item in try profiles(id: id) {
                 item.name = name
+                item.mainCurrency = draft.mainCurrency
                 item.updatedAt = .now
             }
             try context.save()
@@ -86,6 +91,7 @@ final class SwiftDataProfileRepository: ProfileRepositoryProtocol {
 
         let orders = (try? fetchAll())?.map(\.sortOrder) ?? []
         let created = Profile(name: name, sortOrder: (orders.max() ?? -1) + 1, userID: userID)
+        created.mainCurrency = draft.mainCurrency
         context.insert(created)
         try context.save()
         return created
@@ -121,6 +127,16 @@ final class SwiftDataProfileRepository: ProfileRepositoryProtocol {
             case .deleteRecords:
                 context.delete(item)
             }
+        }
+        // Bütçeler kayıt değil ayardır; profil silinince onları da kaldırırız
+        // (hedef profilde aynı kategoriye ikinci bir bütçe oluşmasın).
+        let currentUserID = userID
+        let target: UUID? = id
+        let budgets = try context.fetch(FetchDescriptor<Budget>(
+            predicate: #Predicate { $0.userID == currentUserID && $0.profileID == target }
+        ))
+        for budget in budgets {
+            context.delete(budget)
         }
         for profile in try profiles(id: id) {
             context.delete(profile)
@@ -171,6 +187,10 @@ enum ActiveProfilePreference {
         guard let fallback = profiles.first else { return nil }
         let stored = load(userID: userID)
         let active = profiles.first { $0.id == stored } ?? fallback
-        return ProfileScope(profileID: active.id, includesUnassigned: active.id == fallback.id)
+        return ProfileScope(
+            profileID: active.id,
+            includesUnassigned: active.id == fallback.id,
+            knownProfileIDs: Set(profiles.map(\.id))
+        )
     }
 }

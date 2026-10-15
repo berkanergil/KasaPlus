@@ -23,6 +23,11 @@ struct KasaPlusApp: App {
     init() {
 
 
+        #if DEBUG
+        // Geliştirici: CloudKit Development şemasını oluştur (bkz. CloudSchemaInitializer).
+        CloudSchemaInitializer.runIfRequested()
+        #endif
+
         // 2) Yerel depo
         let container = PersistenceController.makeContainer()
         self.modelContainer = container
@@ -30,6 +35,9 @@ struct KasaPlusApp: App {
         // 3) Bildirim aksiyonlarının veriye erişebilmesi için konteyneri paylaş.
         //    ("Ödedim" butonu uygulama kapalıyken de çalışmalı.)
         NotificationContainer.shared = container
+
+        // iCloud yedeğinin durumu (Ayarlar ▸ iCloud yedeği)
+        CloudSyncMonitor.shared.start()
 
         // Uygulama içi ipuçları
         KasaTips.configure()

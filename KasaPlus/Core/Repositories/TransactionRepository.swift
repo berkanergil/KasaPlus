@@ -9,14 +9,14 @@ struct TransactionFilter: Equatable, Sendable {
     var types: Set<TransactionType> = []
     var categoryIDs: Set<UUID> = []
     var paymentMethods: Set<PaymentMethod> = []
-    var bankIDs: Set<UUID> = []
+    var currencies: Set<Currency> = []
     var searchText: String = ""
 
     static let all = TransactionFilter()
 
     var isActive: Bool {
         !types.isEmpty || !categoryIDs.isEmpty || !paymentMethods.isEmpty
-        || !bankIDs.isEmpty || !searchText.isEmpty
+        || !currencies.isEmpty || !searchText.isEmpty
     }
 
     var activeCriteriaCount: Int {
@@ -24,7 +24,7 @@ struct TransactionFilter: Equatable, Sendable {
         if !types.isEmpty { count += 1 }
         if !categoryIDs.isEmpty { count += 1 }
         if !paymentMethods.isEmpty { count += 1 }
-        if !bankIDs.isEmpty { count += 1 }
+        if !currencies.isEmpty { count += 1 }
         if !searchText.isEmpty { count += 1 }
         return count
     }
@@ -33,7 +33,7 @@ struct TransactionFilter: Equatable, Sendable {
         types = []
         categoryIDs = []
         paymentMethods = []
-        bankIDs = []
+        currencies = []
         searchText = ""
     }
 }
@@ -48,8 +48,6 @@ struct TransactionDraft: Equatable, Sendable {
     var currency: Currency
     var paymentMethod: PaymentMethod
     var categoryID: UUID?
-    /// Nakit dışı ödeme yöntemlerinde bağlı banka
-    var bankID: UUID?
     var note: String
     var isRecurring: Bool
     var recurrenceFrequency: RecurrenceFrequency
@@ -57,6 +55,8 @@ struct TransactionDraft: Equatable, Sendable {
     /// Kaydın yazılacağı profil. `nil` ise deponun etkin profili kullanılır
     /// (düzenlemede kayıt kendi profilinde kalır).
     var profileID: UUID?
+    /// Fiş fotoğrafı (JPEG).
+    var receiptImageData: Data?
 
     static func empty(
         type: TransactionType = .expense,
@@ -71,7 +71,6 @@ struct TransactionDraft: Equatable, Sendable {
             currency: currency,
             paymentMethod: .cash,
             categoryID: nil,
-            bankID: nil,
             note: "",
             isRecurring: false,
             recurrenceFrequency: .monthly,
@@ -87,7 +86,6 @@ struct TransactionDraft: Equatable, Sendable {
         currency: Currency,
         paymentMethod: PaymentMethod,
         categoryID: UUID?,
-        bankID: UUID? = nil,
         note: String,
         isRecurring: Bool = false,
         recurrenceFrequency: RecurrenceFrequency = .monthly,
@@ -101,7 +99,6 @@ struct TransactionDraft: Equatable, Sendable {
         self.currency = currency
         self.paymentMethod = paymentMethod
         self.categoryID = categoryID
-        self.bankID = bankID
         self.note = note
         self.isRecurring = isRecurring
         self.recurrenceFrequency = recurrenceFrequency
@@ -119,7 +116,6 @@ struct TransactionDraft: Equatable, Sendable {
         self.currency = transaction.currency
         self.paymentMethod = transaction.paymentMethod
         self.categoryID = transaction.categoryID
-        self.bankID = transaction.bankID
         self.note = transaction.note ?? ""
         self.isRecurring = transaction.isRecurring
         self.recurrenceFrequency = transaction.recurrenceFrequency ?? .monthly
@@ -127,6 +123,8 @@ struct TransactionDraft: Equatable, Sendable {
             ?? Calendar.turkish.date(byAdding: .year, value: 1, to: transaction.date)
             ?? transaction.date
         self.profileID = transaction.profileID
+        // Fotoğraf yalnızca kayıtta varsa yüklenir (ayrı dosyadan okunur).
+        self.receiptImageData = transaction.hasReceipt ? transaction.receiptImageData : nil
     }
 
     var isValid: Bool {
@@ -227,9 +225,7 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         if !filter.types.isEmpty, !filter.types.contains(item.type) { return false }
         if !filter.categoryIDs.isEmpty, !filter.categoryIDs.contains(item.categoryID) { return false }
         if !filter.paymentMethods.isEmpty, !filter.paymentMethods.contains(item.paymentMethod) { return false }
-        if !filter.bankIDs.isEmpty {
-            guard let bankID = item.bankID, filter.bankIDs.contains(bankID) else { return false }
-        }
+        if !filter.currencies.isEmpty, !filter.currencies.contains(item.currency) { return false }
         if !filter.searchText.isEmpty {
             let needle = filter.searchText.lowercased()
             let haystack = (item.note ?? "").lowercased()
@@ -272,8 +268,8 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         }
 
         let trimmedNote = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Nakit işlemlerde banka bilgisi tutulmaz.
-        let bankID = draft.paymentMethod.requiresBank ? draft.bankID : nil
+        // Banka bilgisi artık tutulmuyor (düzenlenen eski kayıtlardan da kalkar).
+        let bankID: UUID? = nil
 
         if let id = draft.id, let existing = try transaction(id: id) {
             existing.amount = draft.amount
@@ -284,6 +280,8 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
             existing.categoryID = categoryID
             existing.bankID = bankID
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
+            existing.receiptImageData = draft.receiptImageData
+            existing.hasReceipt = draft.receiptImageData != nil
             if let profileID = draft.profileID {
                 existing.profileID = profileID
             } else if existing.profileID == nil {
@@ -358,7 +356,7 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         trimmedNote: String,
         recurrenceGroupID: UUID?
     ) -> FinanceTransaction {
-        FinanceTransaction(
+        let item = FinanceTransaction(
             amount: draft.amount,
             date: date,
             type: draft.type,
@@ -373,6 +371,12 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
             recurrenceEndDate: draft.isRecurring ? draft.recurrenceEndDate : nil,
             userID: userID
         )
+        // Tekrarlayan kayıtlarda fiş yalnızca ilk kayda eklenir.
+        if date == draft.date, let receipt = draft.receiptImageData {
+            item.receiptImageData = receipt
+            item.hasReceipt = true
+        }
+        return item
     }
 
     private func createFutureOccurrences(

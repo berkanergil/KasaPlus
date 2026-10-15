@@ -15,3 +15,9 @@
 "${applicationName} bakiyemi sor" = "${applicationName} bakiyemi sor";
 "${applicationName} bu ayın özetini sor" = "${applicationName} bu ayın özetini sor";
 "${applicationName} yaklaşan ödemelerimi sor" = "${applicationName} yaklaşan ödemelerimi sor";
+"${applicationName} ${expenseCategory} için ne kadar harcadım" = "${applicationName} ${expenseCategory} için ne kadar harcadım";
+"${applicationName} ${expenseCategory} harcamam" = "${applicationName} ${expenseCategory} harcamam";
+"${applicationName} en çok neye harcadım" = "${applicationName} en çok neye harcadım";
+"${applicationName} ${period} en çok neye harcadım" = "${applicationName} ${period} en çok neye harcadım";
+"${applicationName} hızlı kayıt" = "${applicationName} hızlı kayıt";
+"${applicationName} yeni ${kind}" = "${applicationName} yeni ${kind}";

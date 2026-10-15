@@ -18,6 +18,8 @@ struct AmountField: View {
     @Binding var amount: Double
     var tint: Color = .primary
     var fontSize: CGFloat = 34
+    /// Verilirse tutarın önünde para biriminin sembolü (₺, $, €, £) gösterilir.
+    var currency: Currency? = nil
     /// Dışarıdaki bir `@FocusState`'e bağlanmak için (ör. klavye araç çubuğu).
     var focus: FocusState<Bool>.Binding? = nil
 
@@ -30,7 +32,13 @@ struct AmountField: View {
     private var separators: AmountInput.Separators { .current }
 
     var body: some View {
-        Group {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let currency {
+                Text(currency.symbol)
+                    .font(.system(size: fontSize * 0.8, weight: .semibold, design: .rounded))
+                    .foregroundStyle(tint.opacity(0.6))
+                    .accessibilityHidden(true)
+            }
             if let focus {
                 field.focused(focus)
             } else {
@@ -69,7 +77,7 @@ struct AmountField: View {
         .keyboardType(.decimalPad)
         .font(.system(size: fontSize, weight: .semibold, design: .rounded))
         .foregroundStyle(tint)
-        .accessibilityLabel("Tutar")
+        .accessibilityLabel(currency.map { L10n.format("Tutar (%@)", $0.title) } ?? L10n.text("Tutar"))
     }
 
     private func setText(_ value: String) {

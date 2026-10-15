@@ -25,21 +25,13 @@ struct PlannedPaymentEditorView: View {
                 }
 
                 Section("Tutar") {
-                    HStack(spacing: 12) {
-                        AmountField(
-                            amount: $draft.amount,
-                            tint: AppTheme.expense,
-                            fontSize: 30
-                        )
-
-                        Picker("Para birimi", selection: $draft.currency) {
-                            ForEach(Currency.allCases) { currency in
-                                Text(currency.displayName).tag(currency)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                    }
+                    AmountField(
+                        amount: $draft.amount,
+                        tint: AppTheme.expense,
+                        fontSize: 30,
+                        currency: draft.currency
+                    )
+                    MethodCurrencyRow(method: $draft.paymentMethod, currency: $draft.currency)
 
                     if draft.currency != settings.mainCurrency,
                        let converted = converter.convert(draft.amount, from: draft.currency) {
@@ -51,65 +43,36 @@ struct PlannedPaymentEditorView: View {
                     }
                 }
 
-                Section("Ödeme Yöntemi") {
-                    Picker(selection: $draft.paymentMethod) {
-                        ForEach(PaymentMethod.allCases) { method in
-                            Label(method.title, systemImage: method.systemImage).tag(method)
-                        }
-                    } label: {
-                        Text("Yöntem")
-                    }
-                    .pickerStyle(.menu)
-
-                    if draft.paymentMethod.requiresBank {
-                        BankPickerRow(
-                            banks: session.banks,
-                            selection: $draft.bankID
-                        )
-                    }
-                }
-
-                Section {
+                Section("Vade") {
                     DatePicker(
-                        draft.isRecurring ? "Başlangıç tarihi" : "Vade tarihi",
+                        "Vade tarihi",
                         selection: $draft.dueDate,
                         displayedComponents: [.date, .hourAndMinute]
                     )
                     .environment(\.locale, Formatters.locale)
+                }
 
-                    Toggle(isOn: $draft.isRecurring) {
-                        Label("Tekrarlayan ödeme", systemImage: "repeat")
-                    }
-
-                    if draft.isRecurring {
-                        Picker("Tekrarlama", selection: $draft.recurrenceFrequency) {
-                            ForEach(RecurrenceFrequency.allCases) { frequency in
-                                Text(frequency.title).tag(frequency)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-
-                        DatePicker(
-                            "Bitiş tarihi",
-                            selection: $draft.recurrenceEndDate,
-                            in: draft.dueDate...,
-                            displayedComponents: .date
-                        )
-                        .environment(\.locale, Formatters.locale)
-
-                        Label(
-                            "\(draft.recurrenceOccurrenceCount) planlı ödeme oluşturulacak",
-                            systemImage: "calendar.badge.plus"
-                        )
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    }
-
+                Section {
                     Toggle(isOn: $draft.reminderEnabled) {
                         Label("Hatırlat", systemImage: "bell.badge")
                     }
+                    if draft.reminderEnabled {
+                        ReminderOffsetsMenu(selection: $draft.reminderOffsets)
+                        Picker(selection: $draft.reminderRepeat) {
+                            ForEach(ReminderRepeat.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        } label: {
+                            Label("Yinele", systemImage: "arrow.clockwise")
+                        }
+                        .pickerStyle(.menu)
+                    }
                 } header: {
-                    Text("Vade")
+                    Text("Hatırlatma")
+                } footer: {
+                    if draft.reminderEnabled, draft.reminderRepeat != .none {
+                        Text("Vade geçtikten sonra, ödendi olarak işaretleyene kadar seçilen sıklıkta yeniden hatırlatılır.")
+                    }
                 }
 
                 Section {
@@ -138,7 +101,7 @@ struct PlannedPaymentEditorView: View {
                     }
                 }
             }
-            .navigationTitle(isEditing ? "Planlı Ödemeyi Düzenle" : "Yeni Planlı Ödeme")
+            .navigationTitle(isEditing ? "Ödemeyi Düzenle" : "Yeni Planlı Ödeme")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
@@ -162,9 +125,6 @@ struct PlannedPaymentEditorView: View {
                 if draft.categoryID == nil {
                     draft.categoryID = expenseCategories.first?.id
                 }
-                if draft.bankID == nil, draft.paymentMethod.requiresBank {
-                    draft.bankID = session.banks.first?.id
-                }
             }
             .onChange(of: session.dataVersion) { _, _ in
                 // Kategori yönetiminden dönüldüğünde seçim hâlâ geçerli mi?
@@ -172,19 +132,6 @@ struct PlannedPaymentEditorView: View {
                     || !expenseCategories.contains(where: { $0.id == draft.categoryID }) {
                     draft.categoryID = expenseCategories.first?.id
                 }
-            }
-            .onChange(of: draft.paymentMethod) { _, newValue in
-                if newValue.requiresBank, draft.bankID == nil {
-                    draft.bankID = session.banks.first?.id
-                }
-            }
-            .onChange(of: draft.isRecurring) { _, isRecurring in
-                guard isRecurring, draft.recurrenceEndDate < draft.dueDate else { return }
-                draft.recurrenceEndDate = draft.dueDate.adding(.year, 1)
-            }
-            .onChange(of: draft.dueDate) { _, startDate in
-                guard draft.isRecurring, draft.recurrenceEndDate < startDate else { return }
-                draft.recurrenceEndDate = startDate.adding(.year, 1)
             }
         }
         .presentationDragIndicator(.visible)
@@ -196,10 +143,12 @@ struct PlannedPaymentEditorView: View {
 
     private func save() {
         guard draft.isValid else {
+            Haptics.error()
             errorMessage = L10n.text("Başlık, tutar ve kategori zorunludur.")
             return
         }
         if session.savePlannedPayment(draft) {
+            Haptics.success()
             if draft.reminderEnabled {
                 Task {
                     await notifications.requestAuthorizationIfNeeded()
@@ -213,27 +162,40 @@ struct PlannedPaymentEditorView: View {
     }
 }
 
-// MARK: - Banka seçim satırı (işlem ve planlı ödeme ekranlarında ortak)
+// MARK: - Hatırlatma zamanları (çoklu seçim)
 
-struct BankPickerRow: View {
-    let banks: [Bank]
-    @Binding var selection: UUID?
+/// "Vade anında, 1 gün önce ⌄" — birden çok hatırlatma zamanı seçilebilen menü.
+struct ReminderOffsetsMenu: View {
+    @Binding var selection: Set<ReminderOffset>
 
     var body: some View {
-        if banks.isEmpty {
-            Label("Banka yok. Ayarlar > Bankalar'dan ekleyin.", systemImage: "exclamationmark.triangle")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } else {
-            Picker(selection: $selection) {
-                Text("Seçilmedi").tag(UUID?.none)
-                ForEach(banks) { bank in
-                    Text(bank.name).tag(UUID?.some(bank.id))
-                }
-            } label: {
-                Text("Banka")
+        Menu {
+            ForEach(ReminderOffset.allCases) { offset in
+                Toggle(offset.title, isOn: Binding(
+                    get: { selection.contains(offset) },
+                    set: { isOn in
+                        if isOn { selection.insert(offset) } else { selection.remove(offset) }
+                    }
+                ))
             }
-            .pickerStyle(.menu)
+        } label: {
+            HStack {
+                Label("Ne zaman", systemImage: "clock")
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(summary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+            }
         }
+        .menuActionDismissBehavior(.disabled)
+    }
+
+    private var summary: String {
+        let chosen = ReminderOffset.allCases.filter { selection.contains($0) }
+        guard !chosen.isEmpty else { return L10n.text("Seçilmedi") }
+        return chosen.map(\.title).joined(separator: ", ")
     }
 }

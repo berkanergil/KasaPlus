@@ -22,27 +22,36 @@ enum PlannedPaymentNotifications {
     /// Bildirim isteği kimliği öneki — yeniden kurarken toplu silmek için.
     static let requestPrefix = "planned-payment-"
 
-    enum Stage: String, CaseIterable {
-        case week
-        case day
-        case due
+    /// Tek bir hatırlatmanın türü.
+    enum Stage: Equatable {
+        /// Vadeden önce (dakika). 0: vade anı.
+        case before(ReminderOffset)
+        /// Vade geçtikten sonraki yineleme (kaçıncı).
+        case repeatAfterDue(Int)
 
-        /// Vadeden kaç gün önce tetiklenecek?
-        var daysBefore: Int {
+        /// Ödedim / Ertele düğmeleri vade anında ve sonrasında gösterilir.
+        var showsActions: Bool {
             switch self {
-            case .week: return 7
-            case .day: return 1
-            case .due: return 0
+            case .before(let offset): return offset == .atDue
+            case .repeatAfterDue: return true
+            }
+        }
+
+        var identifierSuffix: String {
+            switch self {
+            case .before(let offset): return "o\(offset.rawValue)"
+            case .repeatAfterDue(let index): return "r\(index)"
             }
         }
     }
 
     static func requestIdentifier(paymentID: UUID, stage: Stage) -> String {
-        "\(requestPrefix)\(paymentID.uuidString)-\(stage.rawValue)"
+        "\(requestPrefix)\(paymentID.uuidString)-\(stage.identifierSuffix)"
     }
 
-    static func allRequestIdentifiers(paymentID: UUID) -> [String] {
-        Stage.allCases.map { requestIdentifier(paymentID: paymentID, stage: $0) }
+    /// Bir ödemenin tüm bildirim kimliklerinin ortak öneki.
+    static func identifierPrefix(paymentID: UUID) -> String {
+        "\(requestPrefix)\(paymentID.uuidString)-"
     }
 
     // MARK: - Bildirim kategorisi (aksiyon butonları)
@@ -74,24 +83,24 @@ enum PlannedPaymentNotifications {
     static func title(for stage: Stage, payment: PlannedPayment, profileName: String? = nil) -> String {
         let name = profileName.map { "\($0) · \(payment.title)" } ?? payment.title
         switch stage {
-        case .week: return L10n.format("Yaklaşan ödeme: %@", name)
-        case .day: return L10n.format("Yarın ödeme günü: %@", name)
-        case .due: return L10n.format("Bugün ödeme günü: %@", name)
+        case .before(.atDue): return L10n.format("Bugün ödeme günü: %@", name)
+        case .before(.oneDay): return L10n.format("Yarın ödeme günü: %@", name)
+        case .before: return L10n.format("Yaklaşan ödeme: %@", name)
+        case .repeatAfterDue: return L10n.format("Ödeme bekliyor: %@", name)
         }
     }
 
     static func body(for stage: Stage, payment: PlannedPayment, categoryName: String?) -> String {
         let amount = Formatters.money(payment.amount, currency: payment.currency)
-        let dateText = Formatters.dayHeader.string(from: payment.dueDate)
         let categorySuffix = categoryName.map { " · \($0)" } ?? ""
 
         switch stage {
-        case .week:
-            return L10n.format("%@%@ — vade %@.", amount, categorySuffix, dateText)
-        case .day:
-            return L10n.format("%@%@ — ödeme yarın yapılmalı.", amount, categorySuffix)
-        case .due:
+        case .before(.atDue), .repeatAfterDue:
             return L10n.format("%@%@ — bu tutar giderlere eklensin mi?", amount, categorySuffix)
+        case .before(.oneDay):
+            return L10n.format("%@%@ — ödeme yarın yapılmalı.", amount, categorySuffix)
+        case .before:
+            return L10n.format("%@%@ — vade %@.", amount, categorySuffix, Formatters.dateTime.string(from: payment.dueDate))
         }
     }
 }

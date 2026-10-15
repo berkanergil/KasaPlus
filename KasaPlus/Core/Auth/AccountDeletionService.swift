@@ -68,6 +68,7 @@ enum AccountDeletionService {
         delete(try? context.fetch(bankDescriptor(userID)), from: context)
         // Tüm profiller silinir (yalnızca etkin olan değil).
         delete(try? context.fetch(profileDescriptor(userID)), from: context)
+        delete(try? context.fetch(FetchDescriptor<Budget>(predicate: #Predicate { $0.userID == userID })), from: context)
 
         do {
             try context.save()

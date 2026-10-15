@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import WatchConnectivity
+import WidgetKit
 
 /// Bu süreçte bir Siri/Kestirmeler eylemi başladı mı? Eylemler `init` içinde işaretler.
 enum IntentActivity {
@@ -20,7 +21,8 @@ final class WatchSyncService: NSObject {
 
     private weak var session: AppSession?
     private var settings: AppSettings?
-    private var converterProvider: (() -> CurrencyConverter)?
+    /// Verilen para birimine (`nil`: varsayılan ana para birimi) çeviren dönüştürücü.
+    private var converterProvider: ((Currency?) -> CurrencyConverter)?
 
     private let defaults = UserDefaults.standard
     private enum Keys {
@@ -77,7 +79,7 @@ final class WatchSyncService: NSObject {
     func attach(
         session: AppSession?,
         settings: AppSettings,
-        converter: @escaping () -> CurrencyConverter
+        converter: @escaping (Currency?) -> CurrencyConverter
     ) {
         self.session = session
         self.settings = settings
@@ -92,8 +94,9 @@ final class WatchSyncService: NSObject {
         pushSnapshot()
     }
 
-    /// Güncel özeti Watch'a gönderir. Veri değiştikçe çağrılır.
+    /// Güncel özeti Watch'a ve iPhone widget'larına gönderir. Veri değiştikçe çağrılır.
     func pushSnapshot() {
+        publishWidgetSnapshot()
         guard WCSession.isSupported() else { return }
         let wcSession = WCSession.default
         guard wcSession.activationState == .activated,
@@ -118,6 +121,19 @@ final class WatchSyncService: NSObject {
     }
 
     private var lastComplicationContent: ComplicationContent?
+    private var lastWidgetSnapshot: WatchSnapshot?
+
+    /// iPhone ana ekran / kilit ekranı widget'ları aynı özeti App Group'tan okur.
+    /// Yalnızca içerik değiştiyse widget'lar yenilenir.
+    private func publishWidgetSnapshot() {
+        var snapshot = makeSnapshot()
+        snapshot.generatedAt = lastWidgetSnapshot?.generatedAt ?? snapshot.generatedAt
+        guard snapshot != lastWidgetSnapshot else { return }
+        snapshot.generatedAt = .now
+        lastWidgetSnapshot = snapshot
+        SharedSnapshotStore.save(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     // MARK: - Özet
 
@@ -126,7 +142,6 @@ final class WatchSyncService: NSObject {
             return .signedOut
         }
 
-        let builder = ReportBuilder(converter: converterProvider())
         let range = PeriodRange.make(period: .month, offset: 0)
         let today = PeriodRange.make(period: .today, offset: 0)
         var filter = TransactionFilter()
@@ -138,6 +153,8 @@ final class WatchSyncService: NSObject {
         // Profil sayısı azdır; her birinin özeti ayrı hazırlanır.
         let profiles = session.profiles.map { profile -> WatchProfile in
             let scope = session.scope(for: profile.id)
+            let converter = converterProvider(profile.mainCurrency)
+            let builder = ReportBuilder(converter: converter)
             let items = session.fetchTransactions(filter, in: scope)
             let summary = builder.summary(for: items)
             let todaySummary = builder.summary(for: items.filter { today.contains($0.date) })
@@ -172,6 +189,7 @@ final class WatchSyncService: NSObject {
             return WatchProfile(
                 id: profile.id,
                 name: profile.name,
+                currencyCode: converter.mainCurrency.code,
                 income: summary.income,
                 expense: summary.expense,
                 todayIncome: todaySummary.income,

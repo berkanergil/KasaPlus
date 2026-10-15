@@ -35,6 +35,9 @@ struct WatchSnapshot: Codable, Equatable, Sendable {
     /// Etkin profilin bu ayki net bakiyesi (komplikasyon).
     var net: Double { activeProfile?.net ?? 0 }
 
+    /// Etkin profilin toplamlarının para birimi.
+    var activeCurrencyCode: String { activeProfile?.currencyCode ?? currencyCode }
+
     /// Etkin profilin özetini yerinde günceller (iyimser güncelleme).
     mutating func updateActiveProfile(_ update: (inout WatchProfile) -> Void) {
         guard let index = profiles.firstIndex(where: { $0.id == activeProfile?.id }) else { return }
@@ -57,6 +60,9 @@ struct WatchSnapshot: Codable, Equatable, Sendable {
 struct WatchProfile: Codable, Hashable, Identifiable, Sendable {
     var id: UUID
     var name: String
+    /// Profilin toplamlarının para birimi (profile özel ana para birimi).
+    /// Eski özetlerde yoktur; o zaman `WatchSnapshot.currencyCode` kullanılır.
+    var currencyCode: String? = nil
     var income: Double
     var expense: Double
     var todayIncome: Double
@@ -77,7 +83,7 @@ struct ComplicationContent: Equatable, Sendable {
 
     init(_ snapshot: WatchSnapshot) {
         net = snapshot.isSignedIn ? snapshot.net : 0
-        currencyCode = snapshot.currencyCode
+        currencyCode = snapshot.activeCurrencyCode
     }
 }
 

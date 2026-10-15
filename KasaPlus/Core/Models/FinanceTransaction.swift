@@ -33,6 +33,12 @@ final class FinanceTransaction {
     /// `nil` gelir; `ProfileMigrator` bunları ilk profile atar.
     var profileID: UUID?
 
+    /// Fiş / fatura fotoğrafı (JPEG). Büyük olduğu için ayrı dosyada tutulur;
+    /// CloudKit'te varlık (asset) olarak eşitlenir.
+    @Attribute(.externalStorage) var receiptImageData: Data?
+    /// Listelerde fotoğrafı yüklemeden simge gösterebilmek için.
+    var hasReceipt: Bool = false
+
     /// Aynı tekrar planından üretilen kayıtları birbirine bağlar.
     var recurrenceGroupID: UUID?
     /// `RecurrenceFrequency.rawValue`

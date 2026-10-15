@@ -1,5 +1,4 @@
 /* Navigation and common actions */
-"Özet" = "Overview";
 "İşlemler" = "Transactions";
 "Planlı" = "Planned";
 "Planlı Ödemeler" = "Planned Payments";
@@ -21,7 +20,6 @@
 "Ödedim, gidere ekle" = "Mark paid and add expense";
 "Yeni işlem" = "New transaction";
 "Yeni planlı ödeme" = "New planned payment";
-"Yeni banka" = "New bank";
 "Yeni kategori" = "New category";
 
 /* General fields */
@@ -38,12 +36,6 @@
 "Tarih ve saat" = "Date and time";
 "Not (opsiyonel)" = "Note (optional)";
 "Seçilmedi" = "Not selected";
-"Sıfırla" = "Reset";
-"Başlangıç tarihi" = "Start date";
-"Bitiş tarihi" = "End date";
-"Tekrarlama" = "Repeat";
-"Tekrarlayan kayıt" = "Recurring transaction";
-"Tekrarlayan ödeme" = "Recurring payment";
 "Hatırlat" = "Remind me";
 "Vade" = "Due date";
 "Vade tarihi" = "Due date";
@@ -59,8 +51,6 @@
 "Planlı Ödemeyi Düzenle" = "Edit Planned Payment";
 "Ödeme planla" = "Schedule payment";
 "Ödeme yöntemi" = "Payment method";
-"Tüm zamanları göster" = "Show all time";
-"Ödenenleri göster" = "Show paid";
 "Gecikmiş" = "Overdue";
 "Hatırlatmalara izin ver" = "Allow reminders";
 "Hatırlatmaları da iptal edilecek. Bu işlem geri alınamaz." = "Its reminders will also be cancelled. This action cannot be undone.";
@@ -69,24 +59,17 @@
 "Bu tür için kategori yok." = "There is no category for this type.";
 "Bu türde kategori yok. Ayarlar > Kategoriler'den ekleyin." = "There is no category for this type. Add one in Settings > Categories.";
 "Gider kategorisi yok. Ayarlar > Kategoriler'den ekleyin." = "There is no expense category. Add one in Settings > Categories.";
-"Banka yok. Ayarlar > Bankalar'dan ekleyin." = "There is no bank. Add one in Settings > Banks.";
-"Kayıtlı banka yok." = "No saved bank.";
 "Kategori bulunamadı." = "No category found.";
-"Silinmiş banka" = "Deleted bank";
 "Silinmiş kategori" = "Deleted category";
 "Filtrele" = "Filter";
-"Tüm filtreleri temizle" = "Clear all filters";
 "Filtreleri değiştirerek tekrar deneyin." = "Try changing the filters.";
 "Kayıt yok" = "No records";
 "Sonuç bulunamadı" = "No results";
 
 /* Dashboard and reports */
-"Net Bakiye" = "Net Balance";
 "Yaklaşan Ödemeler" = "Upcoming Payments";
 "En Çok Harcama" = "Top Spending";
-"Son İşlemler" = "Recent Transactions";
 "Toplam" = "Total";
-"Trend" = "Trend";
 "Kategori Dağılımı" = "Category Breakdown";
 "Dönem Karşılaştırması" = "Period Comparison";
 "Dönem" = "Period";
@@ -98,16 +81,10 @@
 "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin." = "Add an income or expense record for this period to view reports.";
 "Haftalık, aylık ve yıllık kırılımlar." = "Weekly, monthly, and yearly breakdowns.";
 "Tüm zamanlar" = "All time";
-"Toplam Gelir" = "Total Income";
-"Toplam Gider" = "Total Expenses";
 
 /* Categories and banks */
 "Kategoriler" = "Categories";
-"Bankalar" = "Banks";
-"Banka Yönetimi" = "Bank Management";
-"Bankayı Düzenle" = "Edit Bank";
 "Kategoriyi Düzenle" = "Edit Category";
-"Banka adı" = "Bank name";
 "Kategori adı" = "Category name";
 "Ad" = "Name";
 "Renk" = "Color";
@@ -116,8 +93,6 @@
 "Simge seçeneği" = "Icon option";
 "Gider kategorisi" = "Expense category";
 "Gelir kategorisi" = "Income category";
-"Kayıtlı banka yok. Sağ üstteki + ile ekleyebilirsiniz." = "No saved bank. Use + in the top-right to add one.";
-"Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki banka listesinde de geçerlidir." = "Tap Edit and drag rows to change the order. This order is also used in the bank list on the entry screen.";
 "Sırayı değiştirmek için Düzenle'ye dokunup satırları sürükleyin. Bu sıra, kayıt ekranındaki kategori seçiminde de geçerlidir." = "Tap Edit and drag rows to change the order. This order is also used in the category picker on the entry screen.";
 
 /* Settings */
@@ -156,7 +131,6 @@
 "Başlık — örn. Dükkân kirası" = "Title — e.g. Shop rent";
 "Örn. 3 aylık peşin" = "e.g. Paid three months in advance";
 "Örn. Market alışverişi" = "e.g. Grocery shopping";
-"Örn. Garanti BBVA" = "e.g. Garanti BBVA";
 "Örn. Kozmetik Satışı" = "e.g. Cosmetics sale";
 "1 gün" = "1 day";
 "3 gün" = "3 days";
@@ -164,7 +138,6 @@
 "15 gün" = "15 days";
 "1 ay" = "1 month";
 "Yeni Planlı Ödeme" = "New Planned Payment";
-"Yeni Banka" = "New Bank";
 "Yeni Kategori" = "New Category";
 
 /* Static enum and preference values */
@@ -196,12 +169,9 @@
 "İngiliz Sterlini" = "British Pound";
 
 /* Dynamic format strings used through L10n.format */
-"%lld kayıt oluşturulacak" = "%lld transactions will be created";
-"%lld planlı ödeme oluşturulacak" = "%lld planned payments will be created";
 "%lld işlem" = "%lld transactions";
 "%lld ödeme" = "%lld payments";
 "%lld× ertelendi" = "postponed %lld×";
-"%lld filtre etkin" = "%lld filters active";
 "Gelirin %@'i gidere gitti." = "%@ of income was spent.";
 "Bu dönemde %@ kaydı yok." = "There is no %@ record in this period.";
 "%@ — %@ tutarında bir gider kaydı oluşturulacak." = "An expense record of %@ — %@ will be created.";
@@ -211,7 +181,6 @@
 "%@ ödendi olarak işaretlendi ve giderlere eklendi." = "%@ was marked paid and added to expenses.";
 "İşlem tamamlanamadı: %@" = "The action could not be completed: %@";
 "Giriş tamamlanamadı: %@" = "Sign-in could not be completed: %@";
-"Son güncelleme: %@" = "Last updated: %@";
 "%lld gün kaldı" = "%lld days remaining";
 "%lld gün gecikti" = "%lld days overdue";
 "Ödendi · %@" = "Paid · %@";
@@ -269,13 +238,9 @@
 "Filtreleri temizle" = "Clear filters";
 "Gider ekle" = "Add expense";
 "Hazır kategori" = "Built-in category";
-"Bankayı sil" = "Delete bank";
 "Planlanan ödemeyi sil" = "Delete planned payment";
-"%@ silinecek." = "%@ will be deleted.";
 "%@ kategorisi silinecek." = "The %@ category will be deleted.";
-"%@ bankasına bağlı %lld işlem var. Banka silinse de işlemleriniz korunur; listede \"Silinmiş banka\" olarak görünür." = "%@ has %lld linked transactions. Your transactions are kept if the bank is deleted; they appear as \"Deleted bank\" in the list.";
 "%@ kategorisine bağlı %lld işlem var. Kategori silinse de işlemleriniz korunur; listede \"Silinmiş kategori\" olarak görünür." = "%@ has %lld linked transactions. Your transactions are kept if the category is deleted; they appear as \"Deleted category\" in the list.";
-"Başlangıç ve bitiş günleri dahil olmak üzere seçilen her dönem için ayrı bir gelir/gider kaydı oluşturulur." = "A separate income/expense record is created for every selected period, including the start and end days.";
 
 /* Cloud backup and exchange rates */
 "Bulut yedekleme yapılandırılmadı" = "Cloud backup is not configured";
@@ -285,11 +250,9 @@
 "Henüz yedeklenmedi" = "Not backed up yet";
 "Yedekleme tamamlandı." = "Backup completed.";
 "Yedekleme yapılamadı." = "Backup failed.";
-"Kur henüz güncellenmedi" = "Exchange rates have not been updated yet";
 "Kur bilgisi güncellenemedi. Son bilinen kur kullanılıyor." = "Exchange rates could not be updated. The last known rate is being used.";
 "Veriler uygulama her açıldığında ve arka planda düzenli olarak yedeklenir." = "Your data is backed up every time the app opens and regularly in the background.";
 "Uygulama tam fonksiyonel çalışmakta olup, cihazınızdaki veriler iCloud aracılığıyla yedeklenebilir." = "The app is fully functional, and the data on your device can be backed up through iCloud.";
-"Bazı işlemlerin kuru bulunamadı; tutarlar çevrilmeden toplandı. İnternet bağlantısı gelince kur güncellenecek." = "Exchange rates were missing for some transactions, so the amounts were totaled without conversion. Rates will update once you are online.";
 "Bazı ödemelerin kuru bulunamadı; toplam çevrilmeden hesaplandı." = "Exchange rates were missing for some payments, so the total was calculated without conversion.";
 
 /* Notifications */
@@ -304,17 +267,10 @@
 "Günaydın" = "Good morning";
 "İyi günler" = "Good afternoon";
 "İyi akşamlar" = "Good evening";
-"Geçen haftaya göre" = "vs. last week";
-"Geçen aya göre" = "vs. last month";
-"Geçen yıla göre" = "vs. last year";
 "Geçen hafta" = "Last week";
 "Geçen ay" = "Last month";
 "Geçen yıl" = "Last year";
-"Günlük kırılım" = "Daily breakdown";
-"Aylık kırılım" = "Monthly breakdown";
-"Bekleyen toplam" = "Pending total";
 "Planlı ödeme yok" = "No planned payments";
-"Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Vadeden 1 hafta ve 1 gün önce hatırlatırız." = "Add your rent, bills, cheques or supplier payments here. We remind you one week and one day before the due date.";
 "%@ artış" = "%@ increase";
 "%@ azalış" = "%@ decrease";
 
@@ -399,10 +355,8 @@
 "İş" = "Business";
 "Profiller" = "Profiles";
 "Yeni profil" = "New profile";
-"Profili yeniden adlandır" = "Rename profile";
 "Örn. İş" = "e.g. Business";
 "%@ profilini sil" = "Delete profile %@";
-"İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler ve bankalar tüm profillerde ortaktır. Adı değiştirmek için profile dokunun, silmek için sola kaydırın." = "Transactions and planned payments are kept separately per profile; categories and banks are shared by all profiles. Tap a profile to rename it, swipe left to delete it.";
 "%lld kayıt" = "%lld records";
 "Bu profilde kayıt yok." = "This profile has no records.";
 "Bu profilde %lld kayıt (işlem ve planlı ödeme) var. Bu kayıtlara ne olsun?" = "This profile has %lld records (transactions and planned payments). What should happen to them?";
@@ -417,22 +371,17 @@
 "Hepsini tek seferde gir" = "Enter them all at once";
 "\"Satır ekle\" ile istediğin kadar kayıt ekle, tek \"Kaydet\" ile hepsini birden kaydet." = "Use \"Add row\" to enter as many records as you like, then save them all with a single \"Save\".";
 "Bugün, hafta, ay ya da yıl seç; oklarla önceki dönemlere git ve geçen dönemle farkı gör." = "Pick today, a week, month or year, use the arrows to go back, and see how it compares.";
-"Düne göre" = "Compared to yesterday";
-"Saatlik kırılım" = "Hourly breakdown";
 "Satır ekle" = "Add row";
 "Satırı sil" = "Delete row";
 "Sonraki" = "Next";
-"Ayrıntılar" = "Details";
 "Kayıt %lld" = "Entry %lld";
 "Tutar ve kategori gerekli" = "Amount and category required";
 "Kategori seçin" = "Choose a category";
 "%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin." = "%lld rows are missing an amount or category. Fix the highlighted rows.";
-"Boş satırlar kaydedilmez. Tarih ve ödeme yöntemi için \"Ayrıntılar\"a dokunun." = "Empty rows aren't saved. Tap \"Details\" for the date and payment method.";
 "Gelir kategorileri" = "Income categories";
 "Gider kategorileri" = "Expense categories";
 "Kullanımda" = "In use";
 "Notlarda ara" = "Search notes";
-"1 filtre etkin" = "1 filter active";
 "Gelir Kategorileri" = "Income Categories";
 "Gider Kategorileri" = "Expense Categories";
 "Tercihler" = "Preferences";
@@ -441,5 +390,131 @@
 "Açık · %lld" = "On · %lld";
 "Kapalı" = "Off";
 "İzin ver" = "Allow";
-"Güncelle" = "Update";
-"Kasa+ %@ · iCloud ile yedekleniyor" = "Kasa+ %@ · Backed up with iCloud";
+
+/* 1.5: bütçe, fiş, favoriler, dışa aktarma, Siri soruları, haftalık özet, hızlı kayıt */
+"bugün" = "today";
+"bu hafta" = "this week";
+"bu ay" = "this month";
+"bu yıl" = "this year";
+"Bu ay" = "This month";
+"Bu yıl" = "This year";
+"Kategori Harcaması" = "Category Spending";
+"Bir kategoride seçilen dönemde ne kadar harcadığını söyler." = "Tells you how much you spent in a category for the selected period.";
+"%@ %@ için %@ harcadın." = "%1$@ you spent %3$@ on %2$@.";
+"%@ %@ için harcaman yok." = "%1$@ you have no spending on %2$@.";
+"Seçilen dönemde en çok harcama yaptığın kategorileri söyler." = "Tells you the categories you spent the most on in the selected period.";
+"%@ harcama kaydın yok." = "%@ you have no spending.";
+"Ardından %@ geliyor." = "Followed by %@.";
+"%@ en çok %@ için harcadın: %@ (toplamın %@'i)." = "%1$@ you spent the most on %2$@: %3$@ (%4$@ of the total).";
+"Bütçe · %@" = "Budget · %@";
+"Excel (CSV)" = "Excel (CSV)";
+"PDF raporu" = "PDF report";
+"Dışa aktar" = "Export";
+"Varsayılan (%@)" = "Default (%@)";
+"Bu profilin özet ve raporları seçilen para biriminde gösterilir." = "This profile's overview and reports are shown in the selected currency.";
+"Profili düzenle" = "Edit profile";
+"Bütçeler" = "Budgets";
+"Haftalık özet" = "Weekly summary";
+"Fiş" = "Receipt";
+"Sık kullanılanlar" = "Frequent";
+"Fiş var" = "Has receipt";
+"Bütçe uyarısı" = "Budget alert";
+"%@ bütçesini aştın: %@." = "You went over your %@ budget: %@.";
+"%@ bütçesinin %%80'ine ulaştın: %@." = "You reached 80%% of your %@ budget: %@.";
+"Bu hafta hiç harcama girmedin. Eklemeyi unuttuğun bir şey var mı?" = "You haven't logged any spending this week. Anything you forgot to add?";
+"Bu hafta %@ harcadın." = "You spent %@ this week.";
+"Bu hafta %@ harcadın; geçen haftayla aynı." = "You spent %@ this week, about the same as last week.";
+"Bu hafta %@ harcadın; geçen haftadan %@ az." = "You spent %@ this week, %@ less than last week.";
+"Bu hafta %@ harcadın; geçen haftadan %@ fazla." = "You spent %@ this week, %@ more than last week.";
+"Not" = "Note";
+"Var" = "Yes";
+"%@ tarihinde oluşturuldu." = "Created on %@.";
+"Henüz bütçe yok. Tüm giderler ya da bir kategori için aylık limit belirleyin." = "No budgets yet. Set a monthly limit for all spending or a single category.";
+"Yeni bütçe" = "New budget";
+"Yeni Bütçe" = "New Budget";
+"Bütçeyi Düzenle" = "Edit Budget";
+"Bütçeler aylıktır; %80'e ulaşınca ve aşılınca bildirim gelir." = "Budgets are monthly; you're notified at 80% and when you go over.";
+"%@ profili için." = "For the %@ profile.";
+"Kapsam" = "Scope";
+"Tüm giderler" = "All spending";
+"Aylık limit" = "Monthly limit";
+"Tutar %@ cinsindendir." = "Amount is in %@.";
+"%@ / %@" = "%@ / %@";
+"%@ kaldı" = "%@ left";
+"%@ aşıldı" = "%@ over";
+"Fişi göster" = "Show receipt";
+"Fiş eklendi" = "Receipt attached";
+"Fiş okunuyor…" = "Reading receipt…";
+"Fişi kaldır" = "Remove receipt";
+"Fişi tara" = "Scan receipt";
+"Fotoğraflardan seç" = "Choose from Photos";
+"Fiş ekle" = "Add receipt";
+"Kayıt türü" = "Entry type";
+"Hızlı Kayıt" = "Quick Entry";
+"Kasa+'yı yeni gider ya da gelir ekranıyla açar." = "Opens Kasa+ on a new expense or income.";
+"${period} ${expenseCategory} harcaması" = "${expenseCategory} spending ${period}";
+"${period} en çok harcama" = "Top spending ${period}";
+"Gelir ve giderlerin, tek dokunuşta." = "Your income and expenses, one tap away.";
+
+/* Sadeleştirme: Varlıklarım, filtre çipleri, hatırlatma seçenekleri, açılış sesi */
+"Vade anında" = "At due time";
+"30 dakika önce" = "30 minutes before";
+"1 saat önce" = "1 hour before";
+"3 saat önce" = "3 hours before";
+"1 gün önce" = "1 day before";
+"3 gün önce" = "3 days before";
+"1 hafta önce" = "1 week before";
+"Yinelenmesin" = "Don't repeat";
+"Her yarım saat" = "Every 30 minutes";
+"Her saat" = "Every hour";
+"Her gün" = "Every day";
+"Ödeme bekliyor: %@" = "Payment pending: %@";
+"Varlıklarım" = "My Assets";
+"Gelir ekle" = "Add income";
+"Açılış sesi" = "Launch sound";
+"iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; %lld ödemenin hatırlatması uygulamayı açtığınızda kurulacak." = "Because of the iOS notification limit, the nearest reminders were scheduled; reminders for %lld payments will be set up when you open the app.";
+"Tüm para birimleri ≈ %@" = "All currencies ≈ %@";
+"Yöntemlere göre · %@" = "By method · %@";
+"Son hareketler · %@" = "Recent activity · %@";
+"Bakiye" = "Balance";
+"Bu ay giren" = "In this month";
+"Bu ay çıkan" = "Out this month";
+"Boş satırlar kaydedilmez." = "Empty rows aren't saved.";
+"Yöntem: %@" = "Method: %@";
+"Para birimi: %@" = "Currency: %@";
+"Yinele" = "Repeat";
+"Hatırlatma" = "Reminder";
+"Vade geçtikten sonra, ödendi olarak işaretleyene kadar seçilen sıklıkta yeniden hatırlatılır." = "After the due time, you'll be reminded at the chosen interval until you mark it as paid.";
+"Ne zaman" = "When";
+"Tamamlananları gizle" = "Hide completed";
+"Tamamlananları göster" = "Show completed";
+"Bekleyen" = "Pending";
+"Ödenen" = "Paid";
+"%@ vadeli ödemeler" = "Payments due %@";
+"%lld gecikmiş ödeme" = "%lld overdue payments";
+"Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız." = "Add rent, bills, checks or supplier payments here. We'll remind you when you choose.";
+"İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın." = "Transactions and planned payments are kept separately per profile; categories are shared by all profiles. Tap a profile to edit it, swipe left to delete it.";
+"Ödemeyi Düzenle" = "Edit Payment";
+"Döviz kurları" = "Exchange rates";
+"Kurları güncelle" = "Update rates";
+"Güncellenemedi" = "Couldn't update";
+"Henüz güncellenmedi" = "Not updated yet";
+"Bugün %@" = "Today %@";
+"Rapor" = "Report";
+"Tutar (%@)" = "Amount (%@)";
+"Verileriniz şu an açılamadı" = "Your data couldn't be opened right now";
+"Kayıtlarınız silinmedi, cihazınızda ve iCloud'da duruyor. Lütfen uygulamayı silmeyin. Uygulamayı kapatıp yeniden açın; sorun sürerse telefonu yeniden başlatın ya da güncellemeyi bekleyin." = "Your records have not been deleted; they are still on your device and in iCloud. Please don't delete the app. Close and reopen it; if the problem continues, restart your phone or wait for an update.";
+"iCloud yedeği" = "iCloud backup";
+"Eşitle" = "Sync";
+"Kontrol ediliyor" = "Checking";
+"Eşitleniyor" = "Syncing";
+"Eşit" = "Up to date";
+"Eşitlenmedi" = "Not synced";
+"Son eşitleme: %@" = "Last synced: %@";
+"Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi." = "Recent changes on this device haven't been sent to iCloud yet.";
+"iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur." = "Sign in to iCloud and turn on Kasa+ in Settings ▸ iCloud. Your records stay on this device.";
+"Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın." = "iCloud sync couldn't start this session. Close and reopen the app.";
+"iCloud depolama alanı dolu." = "Your iCloud storage is full.";
+"İnternet bağlantısı yok." = "No internet connection.";
+"iCloud'a giriş yapılmamış." = "Not signed in to iCloud.";
+"iCloud ile eşitlenemedi." = "Couldn't sync with iCloud.";

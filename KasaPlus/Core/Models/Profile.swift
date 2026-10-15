@@ -19,6 +19,9 @@ final class Profile {
     var sortOrder: Int = 0
     /// İlk açılışta otomatik oluşturulan "Kişisel" profil mi?
     var isDefault: Bool = false
+    /// Profilin raporlarda esas aldığı para birimi (`Currency.rawValue`).
+    /// `nil` ise Ayarlar'daki varsayılan ana para birimi kullanılır.
+    var mainCurrencyRaw: String?
 
     // MARK: - Çoklu kullanıcı / senkronizasyon alanları
 
@@ -52,6 +55,12 @@ final class Profile {
 }
 
 extension Profile {
+    /// Profile özel ana para birimi; yoksa `nil` (varsayılan kullanılır).
+    var mainCurrency: Currency? {
+        get { mainCurrencyRaw.flatMap(Currency.init(rawValue:)) }
+        set { mainCurrencyRaw = newValue?.rawValue }
+    }
+
     /// Otomatik oluşturulan "Kişisel" profilin sabit kimliği.
     ///
     /// Sabit olması, iki cihazın ilk açılışta birbirinden habersiz oluşturduğu
@@ -67,9 +76,15 @@ struct ProfileScope: Equatable, Sendable {
     /// Profili henüz atanmamış (eski sürümden ya da iCloud'dan yeni gelen) kayıtlar
     /// bu profile sayılsın mı? Yalnızca yedek (ilk) profil için `true`'dur.
     let includesUnassigned: Bool
+    /// Bu cihazdaki profillerin kimlikleri. Verilirse, profili bu cihazda
+    /// bulunmayan kayıtlar (ör. profili iCloud'dan henüz gelmemiş ya da silinmiş)
+    /// gizlenmez; profili atanmamış kayıtlar gibi ilk profilde görünür.
+    var knownProfileIDs: Set<UUID>? = nil
 
     func contains(_ id: UUID?) -> Bool {
         guard let id else { return includesUnassigned }
-        return id == profileID
+        if id == profileID { return true }
+        if includesUnassigned, let knownProfileIDs, !knownProfileIDs.contains(id) { return true }
+        return false
     }
 }

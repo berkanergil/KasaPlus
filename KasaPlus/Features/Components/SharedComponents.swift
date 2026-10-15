@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Kategori rozeti
 
@@ -120,6 +121,9 @@ private struct ReadableListWidth: ViewModifier {
 /// satır kullanılır; ekranlar gezinme çubuğunu gizler.
 struct ScreenHeader<Actions: View>: View {
     let title: LocalizedStringKey
+    /// Liste ekranlarında 10: "İ" gibi harflerin üstü kırpılmasın. Kaydırma
+    /// ekranlarında (Raporlar) başlık Varlıklarım ile aynı hizaya gelsin diye daha az.
+    var topPadding: CGFloat = 10
     @ViewBuilder var actions: Actions
 
     var body: some View {
@@ -127,19 +131,21 @@ struct ScreenHeader<Actions: View>: View {
             Text(title)
                 .font(.title2.bold())
                 .lineLimit(1)
+                // Liste satırı kenarında "A" gibi harflerin sol ayağı kırpılmasın.
+                .padding(.leading, 1)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             actions
         }
-        // Liste satırı içinde "İ" gibi harflerin üstü kırpılmasın.
-        .padding(.vertical, 4)
+        .padding(.top, topPadding)
+        .padding(.bottom, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension ScreenHeader where Actions == EmptyView {
-    init(title: LocalizedStringKey) {
-        self.init(title: title) { EmptyView() }
+    init(title: LocalizedStringKey, topPadding: CGFloat = 10) {
+        self.init(title: title, topPadding: topPadding) { EmptyView() }
     }
 }
 
@@ -189,6 +195,25 @@ struct InlineSearchField: View {
         .padding(.vertical, 10)
         .background(Color(.tertiarySystemFill), in: Capsule())
     }
+}
+
+// MARK: - Paylaşma
+
+/// Sistem paylaşma ekranı (dışa aktarılan dosyalar için).
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// `sheet(item:)` için paylaşılacak dosya.
+struct SharedFile: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 // MARK: - Özet kutucuğu
@@ -257,54 +282,143 @@ struct EmptyStateView: View {
     }
 }
 
-// MARK: - Dönem seçici (◀ Ekim 2026 ▶)
+// MARK: - Filtre çipleri
 
-struct PeriodNavigator: View {
+/// Tek satırlık dönem seçici: "‹  Ekim 2026 ⌄  ›". Ortadaki menüden gün, hafta,
+/// ay, yıl (ve istenirse tüm zamanlar) seçilir; oklar önceki/sonraki döneme geçer.
+struct PeriodChip: View {
     @Binding var period: ReportPeriod
     @Binding var offset: Int
-    let range: PeriodRange
+    /// `nil`: "Tüm zamanlar" seçeneği yok.
+    var allTime: Binding<Bool>? = nil
+    /// Gelecek dönemlere geçilebilsin mi? (ör. planlı ödemeler)
+    var allowsFuture = false
+
+    private var isAllTime: Bool { allTime?.wrappedValue ?? false }
 
     var body: some View {
-        VStack(spacing: 10) {
-            Picker("Dönem", selection: $period) {
-                ForEach(ReportPeriod.allCases) { value in
-                    Text(value.title).tag(value)
-                }
+        HStack(spacing: 0) {
+            if !isAllTime {
+                arrow("chevron.left", label: "Önceki dönem") { offset -= 1 }
             }
-            .pickerStyle(.segmented)
-            .onChange(of: period) { _, _ in offset = 0 }
-
-            HStack {
-                Button {
-                    offset -= 1
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.footnote.weight(.semibold))
-                        .frame(width: 32, height: 32)
+            Menu {
+                Picker("Dönem", selection: Binding(
+                    get: { isAllTime ? nil : period },
+                    set: { value in
+                        if let value {
+                            period = value
+                            allTime?.wrappedValue = false
+                        } else {
+                            allTime?.wrappedValue = true
+                        }
+                        offset = 0
+                    }
+                )) {
+                    ForEach(ReportPeriod.allCases) { value in
+                        Text(value.currentTitle).tag(ReportPeriod?.some(value))
+                    }
+                    if allTime != nil {
+                        Text("Tüm zamanlar").tag(ReportPeriod?.none)
+                    }
                 }
-                .accessibilityLabel("Önceki dönem")
-
-                Spacer()
-
-                Text(range.title)
-                    .font(.subheadline.weight(.semibold))
-                    .contentTransition(.numericText())
-
-                Spacer()
-
-                Button {
-                    offset += 1
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .frame(width: 32, height: 32)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar")
+                        .font(.caption)
+                    Text(title)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
                 }
-                .disabled(offset >= 0)
-                .accessibilityLabel("Sonraki dönem")
+                .padding(.horizontal, isAllTime ? 12 : 4)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
+            if !isAllTime {
+                arrow("chevron.right", label: "Sonraki dönem") { offset += 1 }
+                    .disabled(!allowsFuture && offset >= 0)
+            }
         }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.primary)
+        .frame(height: 36)
+        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+        .onChange(of: period) { _, _ in offset = 0 }
+    }
+
+    private var title: String {
+        if isAllTime { return L10n.text("Tüm zamanlar") }
+        if offset == 0 { return period.currentTitle }
+        return PeriodRange.make(period: period, offset: offset).title
+    }
+
+    private func arrow(_ systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.caption.weight(.bold))
+                .frame(width: 34, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Açılır menülü filtre çipi. Etkinken vurgu renginde görünür.
+struct FilterChip<Content: View>: View {
+    let title: String
+    var systemImage: String?
+    var isActive = false
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            FilterChipLabel(title: title, systemImage: systemImage, isActive: isActive, showsChevron: true)
+        }
+        .menuActionDismissBehavior(.disabled)
+    }
+}
+
+/// Çip görünümü (menü ya da aç/kapa düğmesi etiketi olarak).
+struct FilterChipLabel: View {
+    let title: String
+    var systemImage: String?
+    var isActive = false
+    var showsChevron = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.caption)
+            }
+            Text(title)
+                .lineLimit(1)
+            if showsChevron {
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(isActive ? Color.white : Color.primary)
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(isActive ? AppTheme.accent : Color(.secondarySystemGroupedBackground), in: Capsule())
+    }
+}
+
+/// Yatay kaydırılan çip satırı.
+struct FilterChipRow<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                content
+            }
+            .padding(.vertical, 2)
+        }
+        .scrollClipDisabled()
     }
 }
 

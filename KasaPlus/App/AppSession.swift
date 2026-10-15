@@ -18,15 +18,14 @@ final class AppSession {
 
     @ObservationIgnored let transactionRepository: TransactionRepositoryProtocol
     @ObservationIgnored let categoryRepository: CategoryRepositoryProtocol
-    @ObservationIgnored let bankRepository: BankRepositoryProtocol
     @ObservationIgnored let plannedPaymentRepository: PlannedPaymentRepositoryProtocol
     @ObservationIgnored let profileRepository: ProfileRepositoryProtocol
+    @ObservationIgnored let budgetRepository: BudgetRepositoryProtocol
     @ObservationIgnored let notificationService: NotificationService
     @ObservationIgnored private let modelContext: ModelContext
 
-    /// Kategoriler ve bankalar az sayıda olduğu için bellekte tutulur.
+    /// Kategoriler az sayıda olduğu için bellekte tutulur.
     private(set) var categories: [Category] = []
-    private(set) var banks: [Bank] = []
     /// Kullanıcının profilleri (en az bir tane) ve seçili olanın kapsamı.
     private(set) var profiles: [Profile] = []
     private(set) var activeScope: ProfileScope?
@@ -45,22 +44,23 @@ final class AppSession {
 
         // Profil desteğine geçiş: eski kayıtlar "Kişisel" profile atanır.
         ProfileMigrator.migrateIfNeeded(userID: user.id, context: modelContext)
+        // Banka bilgisi artık tutulmuyor: eski kayıtlardan yalnızca banka alanı temizlenir.
+        BankDataCleaner.cleanIfNeeded(userID: user.id, context: modelContext)
 
         let transactionRepository = SwiftDataTransactionRepository(context: modelContext, userID: user.id)
         let categoryRepository = SwiftDataCategoryRepository(context: modelContext, userID: user.id)
-        let bankRepository = SwiftDataBankRepository(context: modelContext, userID: user.id)
         let plannedPaymentRepository = SwiftDataPlannedPaymentRepository(context: modelContext, userID: user.id)
         let profileRepository = SwiftDataProfileRepository(context: modelContext, userID: user.id)
+        let budgetRepository = SwiftDataBudgetRepository(context: modelContext, userID: user.id)
 
         self.transactionRepository = transactionRepository
         self.categoryRepository = categoryRepository
-        self.bankRepository = bankRepository
         self.plannedPaymentRepository = plannedPaymentRepository
         self.profileRepository = profileRepository
+        self.budgetRepository = budgetRepository
 
         reloadProfiles()
         try? categoryRepository.seedDefaultsIfNeeded()
-        try? bankRepository.seedDefaultsIfNeeded()
         reloadLookups()
 
         // Güncelleyen kullanıcıların zaten kaydı var; "ilk kaydını ekle" ipucu gösterilmez.
@@ -83,6 +83,9 @@ final class AppSession {
         profiles.first { $0.id == activeScope?.profileID }
     }
 
+    /// Etkin profilin kendi para birimi (yoksa `nil`: varsayılan kullanılır).
+    var activeProfileCurrency: Currency? { activeProfile?.mainCurrency }
+
     /// Birden çok profil varken kayıtların yanında profil adı gösterilir.
     var hasMultipleProfiles: Bool { profiles.count > 1 }
 
@@ -94,7 +97,11 @@ final class AppSession {
 
     /// Verilen profilin depo kapsamı (profili atanmamış kayıtlar ilk profile sayılır).
     func scope(for profileID: UUID) -> ProfileScope {
-        ProfileScope(profileID: profileID, includesUnassigned: profiles.first?.id == profileID)
+        ProfileScope(
+            profileID: profileID,
+            includesUnassigned: profiles.first?.id == profileID,
+            knownProfileIDs: Set(profiles.map(\.id))
+        )
     }
 
     private func reloadProfiles() {
@@ -137,6 +144,14 @@ final class AppSession {
         return result
     }
 
+    /// "Eşitle" için: etkin profilin yalnızca güncellenme zamanını yeniler. Depo bir
+    /// kayıt aldığında iCloud, bekleyen tüm değişiklikleri gönderir.
+    func touchActiveProfileForSync() {
+        guard let profile = activeProfile else { return }
+        profile.updatedAt = .now
+        try? modelContext.save()
+    }
+
     func profileRecordCount(id: UUID) -> Int {
         (try? profileRepository.recordCount(profileID: id)) ?? 0
     }
@@ -145,6 +160,7 @@ final class AppSession {
     /// olmayan kayıtlar ve başka cihazda eklenen profiller için.
     func refreshProfilesAfterSync() {
         let migrated = ProfileMigrator.migrateIfNeeded(userID: user.id, context: modelContext)
+        BankDataCleaner.cleanIfNeeded(userID: user.id, context: modelContext)
         let previous = profiles.map { "\($0.id)|\($0.name)" }
         reloadProfiles()
         if migrated || previous != profiles.map({ "\($0.id)|\($0.name)" }) {
@@ -152,11 +168,55 @@ final class AppSession {
         }
     }
 
-    // MARK: - Sözlükler (kategori & banka)
+    // MARK: - Bütçeler
+
+    /// Etkin profilin bütçeleri.
+    func fetchBudgets() -> [Budget] {
+        guard let activeScope else { return [] }
+        return (try? budgetRepository.fetch(in: activeScope)) ?? []
+    }
+
+    @discardableResult
+    func saveBudget(_ draft: BudgetDraft) -> Bool {
+        guard let profileID = activeScope?.profileID else { return false }
+        return perform { try budgetRepository.save(draft, profileID: profileID) }
+    }
+
+    @discardableResult
+    func deleteBudget(id: UUID) -> Bool {
+        perform { try budgetRepository.delete(id: id) }
+    }
+
+    /// Verilen profilin bütçelerinin bu ayki durumu. `converter` profilin ana
+    /// para birimine çevirir.
+    func budgetProgress(in scope: ProfileScope, converter: CurrencyConverter, reference: Date = .now) -> [BudgetProgress] {
+        let budgets = (try? budgetRepository.fetch(in: scope)) ?? []
+        guard !budgets.isEmpty else { return [] }
+        let range = PeriodRange.make(period: .month, offset: 0, reference: reference)
+        var filter = TransactionFilter()
+        filter.dateRange = range.start ... range.end
+        filter.types = [.expense]
+        let expenses = fetchTransactions(filter, in: scope).map { item in
+            BudgetCalculator.Expense(
+                categoryID: item.categoryID,
+                value: converter.convertForReporting(item.amount, from: item.currency).value
+            )
+        }
+        return BudgetCalculator.progress(
+            limits: budgets.map { budget in
+                // Limit başka para biriminde girildiyse profilin para birimine çevrilir.
+                let source = budget.currencyRaw.flatMap(Currency.init(rawValue:)) ?? converter.mainCurrency
+                let limit = converter.convertForReporting(budget.amount, from: source).value
+                return BudgetCalculator.Limit(id: budget.id, categoryID: budget.categoryID, amount: limit)
+            },
+            expenses: expenses
+        )
+    }
+
+    // MARK: - Sözlükler (kategori)
 
     func reloadLookups() {
         categories = (try? categoryRepository.fetchAll()) ?? []
-        banks = (try? bankRepository.fetchAll()) ?? []
         // Siri'nin "market gideri ekle" gibi ifadelerde tanıdığı kategori listesi.
         // Güncelleme eylem nesneleri oluşturur; arka planda (Watch uyandırması) yapılırsa
         // Watch bağlantısı gereksiz yere ertelenir, bu yüzden yalnızca ön planda yapılır.
@@ -176,16 +236,6 @@ final class AppSession {
 
     func categoryName(id: UUID?) -> String {
         category(id: id)?.name ?? L10n.text("Silinmiş kategori")
-    }
-
-    func bank(id: UUID?) -> Bank? {
-        guard let id else { return nil }
-        return banks.first { $0.id == id }
-    }
-
-    func bankName(id: UUID?) -> String? {
-        guard let id else { return nil }
-        return banks.first { $0.id == id }?.name ?? L10n.text("Silinmiş banka")
     }
 
     // MARK: - İşlemler
@@ -249,33 +299,6 @@ final class AppSession {
 
     func transactionCount(categoryID: UUID) -> Int {
         (try? categoryRepository.transactionCount(categoryID: categoryID)) ?? 0
-    }
-
-    // MARK: - Bankalar
-
-    @discardableResult
-    func saveBank(_ draft: BankDraft) -> Bool {
-        let result = perform { try bankRepository.save(draft) }
-        reloadLookups()
-        return result
-    }
-
-    @discardableResult
-    func deleteBank(id: UUID) -> Bool {
-        let result = perform { try bankRepository.delete(id: id) }
-        reloadLookups()
-        return result
-    }
-
-    @discardableResult
-    func reorderBanks(ids: [UUID]) -> Bool {
-        let result = perform { try bankRepository.reorder(ids: ids) }
-        reloadLookups()
-        return result
-    }
-
-    func transactionCount(bankID: UUID) -> Int {
-        (try? bankRepository.transactionCount(bankID: bankID)) ?? 0
     }
 
     // MARK: - Planlanan ödemeler

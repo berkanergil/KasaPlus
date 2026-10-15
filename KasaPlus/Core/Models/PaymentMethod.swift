@@ -42,10 +42,6 @@ enum PaymentMethod: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Nakit dışındaki tüm yöntemler bir bankaya bağlıdır; kayıt ekranında
-    /// "Banka" seçimi yalnızca bu durumda gösterilir.
-    var requiresBank: Bool { self != .cash }
-
     /// Bilinmeyen bir rawValue geldiğinde (ileri sürüm verisi) güvenli geri dönüş.
     static func from(rawValue: String) -> PaymentMethod {
         PaymentMethod(rawValue: rawValue) ?? .cash

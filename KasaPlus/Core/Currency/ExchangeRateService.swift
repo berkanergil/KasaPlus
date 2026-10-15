@@ -68,11 +68,6 @@ final class ExchangeRateService {
         return !calendar.isDateInToday(snapshot.fetchedAt)
     }
 
-    var statusDescription: String {
-        if snapshot.isPlaceholder { return L10n.text("Kur henüz güncellenmedi") }
-        return L10n.format("Son güncelleme: %@", Formatters.dateTime.string(from: snapshot.fetchedAt))
-    }
-
     func refreshIfNeeded() async {
         guard needsRefresh else { return }
         await refresh()

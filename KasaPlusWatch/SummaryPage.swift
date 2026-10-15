@@ -46,7 +46,7 @@ struct SummaryPage: View {
                     }
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Text(WatchFormat.money(net, code: snapshot.currencyCode, showsSign: true))
+                    Text(WatchFormat.money(net, code: snapshot.activeCurrencyCode, showsSign: true))
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(net >= 0 ? WatchTheme.income : WatchTheme.expense)
                         .lineLimit(1)
@@ -111,7 +111,7 @@ struct SummaryPage: View {
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Text(WatchFormat.money(amount, code: snapshot.currencyCode))
+            Text(WatchFormat.money(amount, code: snapshot.activeCurrencyCode))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(tint)
                 .lineLimit(1)

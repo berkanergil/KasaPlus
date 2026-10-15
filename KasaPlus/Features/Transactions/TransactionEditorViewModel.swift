@@ -6,8 +6,8 @@ import TipKit
 struct TransactionEntryRow: Identifiable, Equatable {
     let id = UUID()
     var draft: TransactionDraft
-    /// Tarih, ödeme yöntemi gibi ikincil alanlar açık mı?
-    var showsDetails = false
+    /// Kullanıcı kategoriyi kendisi seçtiyse nota göre öneri yapılmaz.
+    var isCategoryManual = false
 
     /// Tutarı ve notu boş satırlar kaydedilirken yok sayılır.
     var isBlank: Bool {
@@ -32,7 +32,12 @@ final class TransactionEditorViewModel {
 
     let isEditing: Bool
 
+    /// Sık girilen kayıtlar (seçili türe göre).
+    private(set) var favorites: [FavoriteEntry] = []
+
     @ObservationIgnored private let session: AppSession
+    @ObservationIgnored private var history: [EntrySuggestions.Record] = []
+    @ObservationIgnored private var categoryIndex = EntrySuggestions.CategoryIndex()
 
     init(session: AppSession, mode: TransactionEditorView.Mode, defaultCurrency: Currency) {
         self.session = session
@@ -44,9 +49,95 @@ final class TransactionEditorViewModel {
             self.type = type
             self.isEditing = false
         case .edit(let transaction):
-            self.rows = [TransactionEntryRow(draft: TransactionDraft(transaction: transaction), showsDetails: true)]
+            self.rows = [TransactionEntryRow(draft: TransactionDraft(transaction: transaction))]
             self.type = transaction.type
             self.isEditing = true
+        }
+        if !isEditing { loadSuggestions() }
+        #if DEBUG
+        if !isEditing, ScreenshotSeeder.screen == "coklu" { fillForScreenshot() }
+        #endif
+    }
+
+    // MARK: - Öneriler (favoriler, kategori)
+
+    /// Son 6 ayın kayıtlarından favorileri ve not → kategori eşleşmelerini çıkarır.
+    private func loadSuggestions() {
+        var filter = TransactionFilter()
+        let now = Date()
+        filter.dateRange = now.adding(.month, -6) ... now.endOfDay()
+        history = session.fetchTransactions(filter).map { item in
+            EntrySuggestions.Record(
+                type: item.type,
+                categoryID: item.categoryID,
+                amount: item.amount,
+                currency: item.currency,
+                note: item.note,
+                paymentMethod: item.paymentMethod,
+                date: item.date
+            )
+        }
+        categoryIndex = EntrySuggestions.categoryIndex(from: history)
+        refreshFavorites()
+    }
+
+    private func refreshFavorites() {
+        let categoryIDs = Set(availableCategories.map(\.id))
+        favorites = EntrySuggestions.favorites(from: history, type: type)
+            .filter { categoryIDs.contains($0.categoryID) }
+    }
+
+    #if DEBUG
+    /// Çoklu giriş ekran görüntüsü: favoriden bir satır, fişten okunmuş bir satır.
+    private func fillForScreenshot() {
+        guard let id = rows.first?.id, let index = index(of: id) else { return }
+        rows[index].draft.receiptImageData = ScreenshotSeeder.sampleReceipt()
+        rows[index].draft.categoryID = availableCategories.first { $0.name == "Market" }?.id ?? rows[index].draft.categoryID
+        rows[index].isCategoryManual = true
+        applyReceipt(ReceiptScanResult(amount: 487.35, date: nil, merchant: "A101 Kadıköy"), rowID: id)
+        rows[index].draft.date = Calendar.turkish.date(bySettingHour: 9, minute: 30, second: 0, of: .now) ?? .now
+        if let coffee = favorites.first { applyFavorite(coffee) }
+    }
+    #endif
+
+    /// Favori kaydı boş son satıra yazar; son satır doluysa yeni satır açar.
+    func applyFavorite(_ favorite: FavoriteEntry) {
+        if rows.last?.isBlank != true { addRow() }
+        guard let index = rows.indices.last else { return }
+        rows[index].draft.amount = favorite.amount
+        rows[index].draft.currency = favorite.currency
+        rows[index].draft.categoryID = favorite.categoryID
+        rows[index].draft.note = favorite.note
+        rows[index].draft.paymentMethod = favorite.paymentMethod
+        rows[index].isCategoryManual = true
+    }
+
+    /// Not yazıldıkça, kategori elle seçilmediyse geçmişe göre kategori önerir.
+    func noteDidChange(rowID: UUID) {
+        guard !isEditing, let index = index(of: rowID), !rows[index].isCategoryManual,
+              let suggestion = categoryIndex.suggestion(for: rows[index].draft.note, type: type),
+              availableCategories.contains(where: { $0.id == suggestion })
+        else { return }
+        rows[index].draft.categoryID = suggestion
+    }
+
+    func categoryDidChange(rowID: UUID) {
+        guard let index = index(of: rowID) else { return }
+        rows[index].isCategoryManual = true
+    }
+
+    /// Fişten okunanları satıra uygular; kullanıcının girdiği değerlerin üstüne yazmaz.
+    func applyReceipt(_ result: ReceiptScanResult, rowID: UUID) {
+        guard let index = index(of: rowID) else { return }
+        if rows[index].draft.amount == 0, let amount = result.amount {
+            rows[index].draft.amount = amount
+        }
+        if let date = result.date, Calendar.turkish.isDateInToday(rows[index].draft.date), !Calendar.turkish.isDateInToday(date) {
+            rows[index].draft.date = date
+        }
+        if rows[index].draft.note.trimmingCharacters(in: .whitespaces).isEmpty, let merchant = result.merchant {
+            rows[index].draft.note = merchant.capitalized(with: Locale(identifier: "tr_TR"))
+            noteDidChange(rowID: rowID)
         }
     }
 
@@ -58,21 +149,20 @@ final class TransactionEditorViewModel {
         session.categories(for: type)
     }
 
-    var availableBanks: [Bank] { session.banks }
 
     /// Kategori listesi boşsa kullanıcıyı yönlendirmek için.
     var hasNoCategories: Bool { availableCategories.isEmpty }
 
     // MARK: - Satırlar
 
-    /// Yeni satır bir öncekinin tarih, para birimi, ödeme yöntemi, banka ve
+    /// Yeni satır bir öncekinin tarih, para birimi, ödeme yöntemi ve
     /// kategorisini devralır; art arda benzer kayıtlar hızlı girilir.
     @discardableResult
     func addRow() -> UUID {
         var draft = rows.last?.draft ?? TransactionDraft.empty(type: type)
         draft.amount = 0
         draft.note = ""
-        draft.isRecurring = false
+        draft.receiptImageData = nil
         let row = TransactionEntryRow(draft: draft)
         rows.append(row)
         MultiEntryTip().invalidate(reason: .actionPerformed)
@@ -95,20 +185,9 @@ final class TransactionEditorViewModel {
 
     // MARK: - Alan değişiklikleri
 
-    /// Ödeme yöntemi değiştiğinde banka alanını tutarlı tut.
-    func paymentMethodDidChange(rowID: UUID) {
-        guard let index = index(of: rowID) else { return }
-        if rows[index].draft.paymentMethod.requiresBank {
-            if rows[index].draft.bankID == nil || !availableBanks.contains(where: { $0.id == rows[index].draft.bankID }) {
-                rows[index].draft.bankID = availableBanks.first?.id
-            }
-        } else {
-            rows[index].draft.bankID = nil
-        }
-    }
-
     /// Tür değiştiğinde satırların kategorisi o türe ait ilk kategoriye taşınır.
     func typeDidChange() {
+        if !isEditing { refreshFavorites() }
         let categories = availableCategories
         for index in rows.indices {
             rows[index].draft.type = type
@@ -129,6 +208,7 @@ final class TransactionEditorViewModel {
         let invalidCount = filled.filter { !$0.draft.isValid }.count
         guard !filled.isEmpty, invalidCount == 0 else {
             showsValidation = true
+            Haptics.error()
             errorMessage = filled.count <= 1
                 ? L10n.text("Lütfen tutar girin ve bir kategori seçin.")
                 : L10n.format("%lld satırda tutar ya da kategori eksik. İşaretli satırları düzeltin.", invalidCount)
@@ -137,22 +217,12 @@ final class TransactionEditorViewModel {
 
         let drafts = filled.map(\.draft)
         let success = drafts.count == 1 ? session.saveTransaction(drafts[0]) : session.saveTransactions(drafts)
-        if !success {
+        if success {
+            Haptics.success()
+        } else {
+            Haptics.error()
             errorMessage = session.lastErrorMessage ?? L10n.text("Kayıt kaydedilemedi.")
         }
         return success
-    }
-
-    /// Sık kullanılan tutarları tek dokunuşla girmek için hızlı seçenekler.
-    var quickAmounts: [Double] { [50, 100, 250, 500, 1000] }
-
-    func applyQuickAmount(_ value: Double, rowID: UUID) {
-        guard let index = index(of: rowID) else { return }
-        rows[index].draft.amount += value
-    }
-
-    func clearAmount(rowID: UUID) {
-        guard let index = index(of: rowID) else { return }
-        rows[index].draft.amount = 0
     }
 }

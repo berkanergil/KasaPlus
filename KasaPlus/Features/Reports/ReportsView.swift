@@ -63,9 +63,7 @@ struct ReportsView: View {
                 .accessibilityLabel("Dışa aktar")
             }
 
-            FilterChipRow {
-                PeriodChip(period: $viewModel.period, offset: $viewModel.periodOffset)
-            }
+            PeriodBar(period: $viewModel.period, offset: $viewModel.periodOffset)
             .onChange(of: viewModel.period) { _, _ in viewModel.load() }
             .onChange(of: viewModel.periodOffset) { _, _ in viewModel.load() }
 
@@ -99,40 +97,7 @@ struct ReportsView: View {
     // MARK: - Özet
 
     private func summaryCard(_ viewModel: ReportsViewModel) -> some View {
-        CardContainer {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(viewModel.range.title)
-                    .font(.subheadline.weight(.semibold))
-
-                HStack {
-                    SummaryTile(
-                        title: L10n.text("Gelir"),
-                        amount: viewModel.summary.income,
-                        currency: settings.mainCurrency,
-                        tint: AppTheme.income
-                    )
-                    SummaryTile(
-                        title: L10n.text("Gider"),
-                        amount: viewModel.summary.expense,
-                        currency: settings.mainCurrency,
-                        tint: AppTheme.expense
-                    )
-                    SummaryTile(
-                        title: L10n.text("Net"),
-                        amount: viewModel.summary.net,
-                        currency: settings.mainCurrency,
-                        tint: viewModel.summary.net >= 0 ? AppTheme.income : AppTheme.expense,
-                        showsSign: true
-                    )
-                }
-
-                if let ratio = viewModel.summary.expenseRatio {
-                    Text("Gelirin \(Formatters.percent(ratio * 100))'i gidere gitti.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
+        PeriodSummaryCard(summary: viewModel.summary, currency: settings.mainCurrency, showsRatioNote: true)
     }
 
     // MARK: - Kategori dağılımı (donut)

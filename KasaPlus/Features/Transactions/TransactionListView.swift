@@ -64,12 +64,12 @@ struct TransactionListView: View {
                         if #available(iOS 26.0, *) {} else { addMenu }
                     }
                     InlineSearchField(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
+                    PeriodBar(
+                        period: $viewModel.period,
+                        offset: $viewModel.periodOffset,
+                        allTime: $viewModel.showsAllTime
+                    )
                     FilterChipRow {
-                        PeriodChip(
-                            period: $viewModel.period,
-                            offset: $viewModel.periodOffset,
-                            allTime: $viewModel.showsAllTime
-                        )
                         TransactionFilterChips(viewModel: viewModel)
                     }
                 }
@@ -78,36 +78,10 @@ struct TransactionListView: View {
             .listRowInsets(EdgeInsets())
 
             Section {
-                VStack(spacing: 14) {
-                    HStack(spacing: 12) {
-                        SummaryTile(
-                            title: L10n.text("Gelir"),
-                            amount: viewModel.summary.income,
-                            currency: settings.mainCurrency,
-                            tint: AppTheme.income,
-                            systemImage: "arrow.down"
-                        )
-                        Divider().frame(height: 32)
-                        SummaryTile(
-                            title: L10n.text("Gider"),
-                            amount: viewModel.summary.expense,
-                            currency: settings.mainCurrency,
-                            tint: AppTheme.expense,
-                            systemImage: "arrow.up"
-                        )
-                        Divider().frame(height: 32)
-                        SummaryTile(
-                            title: L10n.text("Net"),
-                            amount: viewModel.summary.net,
-                            currency: settings.mainCurrency,
-                            tint: viewModel.summary.net >= 0 ? AppTheme.income : AppTheme.expense,
-                            showsSign: true
-                        )
-                    }
-
-                }
-                .padding(.vertical, 4)
+                PeriodSummaryCard(summary: viewModel.summary, currency: settings.mainCurrency)
             }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
 
             if viewModel.hasResults {
                 ForEach(viewModel.groups, id: \.day) { group in
@@ -156,7 +130,7 @@ struct TransactionListView: View {
                         title: viewModel.filter.isActive ? L10n.text("Sonuç bulunamadı") : L10n.text("Henüz kayıt yok"),
                         message: viewModel.filter.isActive
                             ? L10n.text("Filtreleri değiştirerek tekrar deneyin.")
-                            : L10n.text("Bu dönemde kayıtlı bir gelir veya gider yok. Sağ üstteki + ile ekleyebilirsiniz."),
+                            : L10n.text("Bu dönemde kayıtlı bir gelir veya gider yok."),
                         actionTitle: viewModel.filter.isActive ? L10n.text("Filtreleri temizle") : L10n.text("Gider ekle"),
                         action: {
                             if viewModel.filter.isActive {

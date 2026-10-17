@@ -50,6 +50,16 @@ enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Dönem çubuğu sekmeleri: "Gün", "Hafta", "Ay", "Yıl".
+    var shortTitle: String {
+        switch self {
+        case .today: return L10n.text("Gün")
+        case .week: return L10n.text("Hafta")
+        case .month: return L10n.text("Ay")
+        case .year: return L10n.text("Yıl")
+        }
+    }
+
     /// Çip menüsünde ve şimdiki dönem için: "Bugün", "Bu hafta", "Bu ay", "Bu yıl".
     var currentTitle: String {
         switch self {

@@ -40,6 +40,13 @@ enum Formatters {
         return f
     }
 
+    static var dayHeaderThisYear: DateFormatter {
+        let f = DateFormatter()
+        f.locale = locale
+        f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        return f
+    }
+
     static var shortDay: DateFormatter {
         let f = DateFormatter()
         f.locale = locale
@@ -94,6 +101,10 @@ enum Formatters {
     static func relativeDayTitle(for date: Date, calendar: Calendar = .turkish) -> String {
         if calendar.isDateInToday(date) { return L10n.text("Bugün") }
         if calendar.isDateInYesterday(date) { return L10n.text("Dün") }
+        // Bu yılın günlerinde yıl yazılmaz: "15 Ekim Perşembe".
+        if calendar.isDate(date, equalTo: .now, toGranularity: .year) {
+            return dayHeaderThisYear.string(from: date)
+        }
         return dayHeader.string(from: date)
     }
 }

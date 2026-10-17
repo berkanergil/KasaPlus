@@ -68,6 +68,8 @@ struct RootView: View {
         .onChange(of: exchangeRates.snapshot) { _, _ in WatchSyncService.shared.pushSnapshot() }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
+            // Gönderilmemiş değişiklik varsa iCloud eşitlemesini kendiliğinden dene.
+            CloudSyncMonitor.shared.appDidBecomeActive()
             // iCloud'dan gelen profiller ve profili olmayan eski kayıtlar
             session?.refreshProfilesAfterSync()
             // Eylem Düğmesi / Kontrol Merkezi'nden gelen yeni kayıt isteği
@@ -161,6 +163,7 @@ struct RootView: View {
             )
         }
         settings.profileCurrencyOverride = session?.activeProfileCurrency
+        CloudSyncMonitor.shared.session = session
     }
 
     private func attachWatchSync() {

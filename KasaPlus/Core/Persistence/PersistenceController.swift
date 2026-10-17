@@ -4,6 +4,9 @@ import SwiftData
 /// SwiftData `ModelContainer`'ını üreten tek nokta.
 /// Uygulama offline-first çalıştığı için yerel depo her zaman zorunludur.
 enum PersistenceController {
+    /// ⚠️ Buradaki modellerde (ya da alanlarında) değişiklik olursa, sürümden önce
+    /// CloudKit şeması Production'a gönderilmeli; yoksa iCloud yedeği durur.
+    /// Adımlar: CLAUDE.md ▸ "CloudKit şemasını Production'a gönder".
     static let schema = Schema([
         FinanceTransaction.self,
         Category.self,

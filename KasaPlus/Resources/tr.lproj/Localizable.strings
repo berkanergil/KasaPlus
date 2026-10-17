@@ -81,7 +81,7 @@
 "Sonraki dönem" = "Sonraki dönem";
 "Bu dönemde veri yok" = "Bu dönemde veri yok";
 "Bu dönemde henüz işlem eklenmemiş." = "Bu dönemde henüz işlem eklenmemiş.";
-"Bu dönemde kayıtlı bir gelir veya gider yok. Sağ üstteki + ile ekleyebilirsiniz." = "Bu dönemde kayıtlı bir gelir veya gider yok. Sağ üstteki + ile ekleyebilirsiniz.";
+"Bu dönemde kayıtlı bir gelir veya gider yok." = "Bu dönemde kayıtlı bir gelir veya gider yok.";
 "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin." = "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin.";
 "Haftalık, aylık ve yıllık kırılımlar." = "Haftalık, aylık ve yıllık kırılımlar.";
 "Tüm zamanlar" = "Tüm zamanlar";
@@ -494,7 +494,6 @@
 "Tamamlananları göster" = "Tamamlananları göster";
 "Bekleyen" = "Bekleyen";
 "Ödenen" = "Ödenen";
-"%@ vadeli ödemeler" = "%@ vadeli ödemeler";
 "%lld gecikmiş ödeme" = "%lld gecikmiş ödeme";
 "Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız." = "Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız.";
 "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın." = "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın.";
@@ -522,3 +521,8 @@
 "İnternet bağlantısı yok." = "İnternet bağlantısı yok.";
 "iCloud'a giriş yapılmamış." = "iCloud'a giriş yapılmamış.";
 "iCloud ile eşitlenemedi." = "iCloud ile eşitlenemedi.";
+"Gün" = "Gün";
+"Tüm kayıtlar" = "Tüm kayıtlar";
+"Bugüne dön" = "Bugüne dön";
+"Ödenen %@" = "Ödenen %@";
+"Toplam %@" = "Toplam %@";

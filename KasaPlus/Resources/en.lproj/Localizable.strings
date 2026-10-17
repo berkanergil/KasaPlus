@@ -77,7 +77,7 @@
 "Sonraki dönem" = "Next period";
 "Bu dönemde veri yok" = "No data for this period";
 "Bu dönemde henüz işlem eklenmemiş." = "No transaction has been added for this period yet.";
-"Bu dönemde kayıtlı bir gelir veya gider yok. Sağ üstteki + ile ekleyebilirsiniz." = "There is no recorded income or expense for this period. Add one using + in the top-right.";
+"Bu dönemde kayıtlı bir gelir veya gider yok." = "There is no recorded income or expense for this period.";
 "Rapor görebilmek için bu döneme ait gelir veya gider kaydı ekleyin." = "Add an income or expense record for this period to view reports.";
 "Haftalık, aylık ve yıllık kırılımlar." = "Weekly, monthly, and yearly breakdowns.";
 "Tüm zamanlar" = "All time";
@@ -490,7 +490,6 @@
 "Tamamlananları göster" = "Show completed";
 "Bekleyen" = "Pending";
 "Ödenen" = "Paid";
-"%@ vadeli ödemeler" = "Payments due %@";
 "%lld gecikmiş ödeme" = "%lld overdue payments";
 "Kira, fatura, çek veya tedarikçi ödemelerinizi buraya ekleyin. Seçtiğiniz zamanda hatırlatırız." = "Add rent, bills, checks or supplier payments here. We'll remind you when you choose.";
 "İşlemler ve planlı ödemeler profile göre ayrı tutulur; kategoriler tüm profillerde ortaktır. Düzenlemek için profile dokunun, silmek için sola kaydırın." = "Transactions and planned payments are kept separately per profile; categories are shared by all profiles. Tap a profile to edit it, swipe left to delete it.";
@@ -518,3 +517,8 @@
 "İnternet bağlantısı yok." = "No internet connection.";
 "iCloud'a giriş yapılmamış." = "Not signed in to iCloud.";
 "iCloud ile eşitlenemedi." = "Couldn't sync with iCloud.";
+"Gün" = "Day";
+"Tüm kayıtlar" = "All records";
+"Bugüne dön" = "Back to today";
+"Ödenen %@" = "Paid %@";
+"Toplam %@" = "Total %@";

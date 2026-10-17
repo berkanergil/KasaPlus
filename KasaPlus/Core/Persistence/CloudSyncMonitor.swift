@@ -9,11 +9,16 @@ import SwiftData
 /// SwiftData, iCloud eşitlemesini arka planda `NSPersistentCloudKitContainer`
 /// ile yapar ve her içe/dışa aktarımda bir olay yayınlar. Burada bu olaylar ve
 /// cihazdaki son kayıt zamanı karşılaştırılır:
-/// - Son yerel değişiklikten sonra başlayıp başarıyla biten bir gönderim varsa → eşit.
+/// - Son yerel değişiklikten sonra başarıyla biten bir gönderim varsa → eşit.
 /// - Yerel değişiklik henüz gönderilmediyse → eşitlenmedi.
 /// - Son gönderim ya da alım hata verdiyse → hata.
 ///
 /// Zamanlar `UserDefaults`'ta tutulur; uygulama yeniden açıldığında da durum bilinir.
+///
+/// Eşitleme kendiliğindendir: SwiftData her kayıttan sonra gönderimi kendisi başlatır.
+/// Yine de bir değişiklik bir süre gönderilmeden kalırsa (ör. gönderim sırasında
+/// yapılan kayıt) izleyici eşitlemeyi kendisi yeniden tetikler; kullanıcının
+/// "Eşitle"ye basması gerekmez.
 @MainActor
 @Observable
 final class CloudSyncMonitor {
@@ -59,10 +64,14 @@ final class CloudSyncMonitor {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var manualSyncTask: Task<Void, Never>?
+    @ObservationIgnored private var autoSyncTask: Task<Void, Never>?
+    /// Otomatik yeniden tetikleme için (bkz. `scheduleAutoSyncIfNeeded`).
+    @ObservationIgnored weak var session: AppSession?
+    @ObservationIgnored private var lastAutoSync: Date?
 
     private enum Keys {
         static let lastLocalChange = "cloudSync.lastLocalChange"
-        static let lastExportStart = "cloudSync.lastExportStart"
+        static let lastExportEnd = "cloudSync.lastExportEnd"
         static let lastSuccess = "cloudSync.lastSuccess"
     }
 
@@ -70,10 +79,10 @@ final class CloudSyncMonitor {
         get { defaults.object(forKey: Keys.lastLocalChange) as? Date }
         set { defaults.set(newValue, forKey: Keys.lastLocalChange) }
     }
-    /// Başarıyla biten son gönderimin başlangıcı.
-    private var lastExportStart: Date? {
-        get { defaults.object(forKey: Keys.lastExportStart) as? Date }
-        set { defaults.set(newValue, forKey: Keys.lastExportStart) }
+    /// Başarıyla biten son gönderimin bitişi.
+    private var lastExportEnd: Date? {
+        get { defaults.object(forKey: Keys.lastExportEnd) as? Date }
+        set { defaults.set(newValue, forKey: Keys.lastExportEnd) }
     }
     /// Başarıyla biten son içe/dışa aktarımın bitişi (kullanıcıya gösterilir).
     private var lastSuccess: Date? {
@@ -100,12 +109,16 @@ final class CloudSyncMonitor {
         })
 
         // Cihazda yapılan her kayıt (iCloud'dan gelenler bu bildirimi tetiklemez).
+        // Zaman kaydın yapıldığı anda alınır: bildirim ana kuyruğa sonradan
+        // ulaştığında gönderim çoktan başlamış olabilir; o anın zamanı alınırsa
+        // biten gönderim değişikliği kapsamıyor sanılır ve durum "Eşitlenmedi"de kalırdı.
         observers.append(center.addObserver(
             forName: ModelContext.didSave,
             object: nil,
-            queue: .main
+            queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.noteLocalChange() }
+            let savedAt = Date()
+            Task { @MainActor in self?.noteLocalChange(at: savedAt) }
         })
 
         observers.append(center.addObserver(
@@ -135,7 +148,7 @@ final class CloudSyncMonitor {
     func requestSync(session: AppSession?) {
         refreshAccountStatus()
         guard PersistenceController.isCloudSyncEnabled else { return }
-        session?.touchActiveProfileForSync()
+        (session ?? self.session)?.touchActiveProfileForSync()
         status = .syncing
         manualSyncTask?.cancel()
         manualSyncTask = Task {
@@ -146,9 +159,38 @@ final class CloudSyncMonitor {
         }
     }
 
-    private func noteLocalChange() {
-        lastLocalChange = .now
+    private func noteLocalChange(at date: Date) {
+        lastLocalChange = max(date, lastLocalChange ?? .distantPast)
         evaluate()
+    }
+
+    /// Uygulama öne geldiğinde: gönderilmemiş değişiklik varsa hemen dene.
+    func appDidBecomeActive() {
+        refreshAccountStatus()
+        if status == .pending { autoSync() }
+    }
+
+    /// Değişiklik 20 sn içinde gönderilmediyse eşitlemeyi kendiliğinden yeniden
+    /// tetikler. Dakikada en fazla bir kez; hata ya da hesap yoksa denenmez.
+    private func scheduleAutoSyncIfNeeded() {
+        guard status == .pending else {
+            autoSyncTask?.cancel()
+            autoSyncTask = nil
+            return
+        }
+        guard autoSyncTask == nil else { return }
+        autoSyncTask = Task {
+            try? await Task.sleep(for: .seconds(20))
+            autoSyncTask = nil
+            guard !Task.isCancelled, status == .pending else { return }
+            autoSync()
+        }
+    }
+
+    private func autoSync() {
+        if let lastAutoSync, Date.now.timeIntervalSince(lastAutoSync) < 60 { return }
+        lastAutoSync = .now
+        requestSync(session: nil)
     }
 
     private struct EventSnapshot {
@@ -181,7 +223,7 @@ final class CloudSyncMonitor {
         if event.succeeded {
             lastError = nil
             if !event.isSetup { lastSuccess = endDate }
-            if event.isExport { lastExportStart = event.startDate }
+            if event.isExport { lastExportEnd = endDate }
             manualSyncTask?.cancel()
         } else {
             lastError = event.errorMessage
@@ -192,7 +234,8 @@ final class CloudSyncMonitor {
     private func evaluate() {
         #if DEBUG
         if ScreenshotSeeder.isRequested {
-            status = .synced(.now)
+            // Durum çubuğundaki 09:41 ile aynı saat.
+            status = .synced(Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: .now) ?? .now)
             return
         }
         #endif
@@ -204,7 +247,7 @@ final class CloudSyncMonitor {
             status = .syncing
         } else if let lastError {
             status = .failed(lastError)
-        } else if let lastLocalChange, lastLocalChange > (lastExportStart ?? .distantPast) {
+        } else if let lastLocalChange, lastLocalChange > (lastExportEnd ?? .distantPast) {
             // Gönderim kayıttan hemen sonra başlar; birkaç saniye "eşitlenmedi" görünebilir.
             status = .pending
         } else if let lastSuccess {
@@ -212,6 +255,7 @@ final class CloudSyncMonitor {
         } else {
             status = .checking
         }
+        scheduleAutoSyncIfNeeded()
     }
 
     nonisolated private static func describe(_ error: Error) -> String {

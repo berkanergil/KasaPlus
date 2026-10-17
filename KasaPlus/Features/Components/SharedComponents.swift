@@ -216,34 +216,85 @@ struct SharedFile: Identifiable {
     let url: URL
 }
 
-// MARK: - Özet kutucuğu
+// MARK: - Dönem özeti
 
-struct SummaryTile: View {
-    let title: String
-    let amount: Double
+/// Dönem özeti: büyük net tutar, gelir/gider oranı çubuğu ve altında gelir ile gider.
+/// İşlemler ve Raporlar ekranlarında aynı görünür.
+struct PeriodSummaryCard: View {
+    let summary: PeriodSummary
     let currency: Currency
-    let tint: Color
-    var systemImage: String?
-    var showsSign: Bool = false
+    /// "Gelirin %27,7'si gidere gitti." satırı.
+    var showsRatioNote = false
+
+    private var netTint: Color { summary.net >= 0 ? AppTheme.income : AppTheme.expense }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.caption)
-                        .foregroundStyle(tint)
-                }
-                Text(title)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Net")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(Formatters.money(summary.net, currency: currency, showsSign: true))
+                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .foregroundStyle(netTint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+            }
+
+            ratioBar
+
+            HStack(alignment: .top, spacing: 12) {
+                amount(L10n.text("Gelir"), summary.income, tint: AppTheme.income, systemImage: "arrow.down.left")
+                amount(L10n.text("Gider"), summary.expense, tint: AppTheme.expense, systemImage: "arrow.up.right")
+            }
+
+            if showsRatioNote, let ratio = summary.expenseRatio {
+                Text("Gelirin \(Formatters.percent(ratio * 100))'i gidere gitti.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Text(Formatters.money(amount, currency: currency, showsSign: showsSign))
-                .font(.title3.weight(.semibold))
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    /// Gelir (yeşil) ve gider (kırmızı) paylarını gösteren ince çubuk.
+    private var ratioBar: some View {
+        GeometryReader { proxy in
+            let total = summary.income + summary.expense
+            let incomeShare = total > 0 ? summary.income / total : 0.5
+            HStack(spacing: 3) {
+                Capsule().fill(AppTheme.income)
+                    .frame(width: max(4, (proxy.size.width - 3) * incomeShare))
+                Capsule().fill(AppTheme.expense)
+            }
+            .opacity(total > 0 ? 1 : 0.25)
+        }
+        .frame(height: 6)
+        .animation(.snappy, value: summary.income)
+        .animation(.snappy, value: summary.expense)
+        .accessibilityHidden(true)
+    }
+
+    private func amount(_ title: String, _ value: Double, tint: Color, systemImage: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: systemImage)
+                .font(.caption.weight(.bold))
                 .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
+                .frame(width: 26, height: 26)
+                .background(tint.opacity(0.15), in: Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(Formatters.money(value, currency: currency))
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText())
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -282,79 +333,147 @@ struct EmptyStateView: View {
     }
 }
 
-// MARK: - Filtre çipleri
+// MARK: - Dönem çubuğu ve filtre çipleri
 
-/// Tek satırlık dönem seçici: "‹  Ekim 2026 ⌄  ›". Ortadaki menüden gün, hafta,
-/// ay, yıl (ve istenirse tüm zamanlar) seçilir; oklar önceki/sonraki döneme geçer.
-struct PeriodChip: View {
+/// Dönem seçici: üstte Gün · Hafta · Ay · Yıl (· Tümü) sekmeleri, altta oklarla ya
+/// da parmakla kaydırarak gezilen dönem başlığı ("‹  Ekim 2026  ›"). Şimdiki
+/// dönemden uzaklaşınca "Bugüne dön" düğmesi çıkar.
+struct PeriodBar: View {
     @Binding var period: ReportPeriod
     @Binding var offset: Int
-    /// `nil`: "Tüm zamanlar" seçeneği yok.
+    /// `nil`: "Tümü" sekmesi yok.
     var allTime: Binding<Bool>? = nil
     /// Gelecek dönemlere geçilebilsin mi? (ör. planlı ödemeler)
     var allowsFuture = false
 
+    @Namespace private var selection
+
     private var isAllTime: Bool { allTime?.wrappedValue ?? false }
+    private var canGoForward: Bool { allowsFuture || offset < 0 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if !isAllTime {
-                arrow("chevron.left", label: "Önceki dönem") { offset -= 1 }
-            }
-            Menu {
-                Picker("Dönem", selection: Binding(
-                    get: { isAllTime ? nil : period },
-                    set: { value in
-                        if let value {
-                            period = value
-                            allTime?.wrappedValue = false
-                        } else {
-                            allTime?.wrappedValue = true
-                        }
-                        offset = 0
-                    }
-                )) {
-                    ForEach(ReportPeriod.allCases) { value in
-                        Text(value.currentTitle).tag(ReportPeriod?.some(value))
-                    }
-                    if allTime != nil {
-                        Text("Tüm zamanlar").tag(ReportPeriod?.none)
-                    }
+        VStack(spacing: 0) {
+            segments
+                .padding(4)
+            Divider()
+                .padding(.horizontal, 12)
+            navigator
+                .frame(height: 46)
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .sensoryFeedback(.selection, trigger: offset)
+        .sensoryFeedback(.selection, trigger: period)
+    }
+
+    // MARK: Sekmeler
+
+    private var segments: some View {
+        HStack(spacing: 2) {
+            ForEach(ReportPeriod.allCases) { value in
+                segment(title: value.shortTitle, isSelected: !isAllTime && period == value) {
+                    allTime?.wrappedValue = false
+                    if period != value { period = value }
+                    offset = 0
                 }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "calendar")
-                        .font(.caption)
-                    Text(title)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.bold))
-                }
-                .padding(.horizontal, isAllTime ? 12 : 4)
             }
-            if !isAllTime {
-                arrow("chevron.right", label: "Sonraki dönem") { offset += 1 }
-                    .disabled(!allowsFuture && offset >= 0)
+            if allTime != nil {
+                segment(title: L10n.text("Tümü"), isSelected: isAllTime) {
+                    allTime?.wrappedValue = true
+                    offset = 0
+                }
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.primary)
-        .frame(height: 36)
-        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-        .onChange(of: period) { _, _ in offset = 0 }
+    }
+
+    private func segment(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.25)) { action() }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+                .frame(height: 32)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(Color(.tertiarySystemGroupedBackground))
+                            .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+                            .matchedGeometryEffect(id: "segment", in: selection)
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: Dönem gezgini
+
+    @ViewBuilder
+    private var navigator: some View {
+        if isAllTime {
+            Text("Tüm kayıtlar")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+        } else {
+            HStack(spacing: 0) {
+                arrow("chevron.left", label: "Önceki dönem") { offset -= 1 }
+                Spacer(minLength: 4)
+                VStack(spacing: 1) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .contentTransition(.numericText(value: Double(offset)))
+                    if offset != 0 {
+                        Button {
+                            withAnimation(.snappy) { offset = 0 }
+                        } label: {
+                            Text(period.currentTitle)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Bugüne dön"))
+                    }
+                }
+                Spacer(minLength: 4)
+                arrow("chevron.right", label: "Sonraki dönem") { offset += 1 }
+                    .disabled(!canGoForward)
+                    .opacity(canGoForward ? 1 : 0.3)
+            }
+            .contentShape(Rectangle())
+            // Parmakla sağa/sola kaydırarak dönem değiştir.
+            .gesture(
+                DragGesture(minimumDistance: 24).onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                    withAnimation(.snappy) {
+                        if value.translation.width > 0 {
+                            offset -= 1
+                        } else if canGoForward {
+                            offset += 1
+                        }
+                    }
+                }
+            )
+        }
     }
 
     private var title: String {
-        if isAllTime { return L10n.text("Tüm zamanlar") }
-        if offset == 0 { return period.currentTitle }
-        return PeriodRange.make(period: period, offset: offset).title
+        PeriodRange.make(period: period, offset: offset).title
     }
 
     private func arrow(_ systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            withAnimation(.snappy) { action() }
+        } label: {
             Image(systemName: systemName)
-                .font(.caption.weight(.bold))
-                .frame(width: 34, height: 36)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(AppTheme.accent)
+                .frame(width: 48, height: 46)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)

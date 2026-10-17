@@ -122,8 +122,9 @@ struct PlannedPaymentListView: View {
                 .listRowInsets(EdgeInsets())
 
             Section {
+                VStack(spacing: 10) {
+                PeriodBar(period: $viewModel.period, offset: $viewModel.periodOffset, allowsFuture: true)
                 FilterChipRow {
-                    PeriodChip(period: $viewModel.period, offset: $viewModel.periodOffset, allowsFuture: true)
                     Button {
                         withAnimation { viewModel.showsPaid.toggle() }
                     } label: {
@@ -135,32 +136,18 @@ struct PlannedPaymentListView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
 
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        SummaryTile(
-                            title: L10n.text("Bekleyen"),
-                            amount: viewModel.rangePending,
-                            currency: settings.mainCurrency,
-                            tint: AppTheme.expense,
-                            systemImage: "clock.fill"
-                        )
-                        Divider().frame(height: 32)
-                        SummaryTile(
-                            title: L10n.text("Ödenen"),
-                            amount: viewModel.rangePaid,
-                            currency: settings.mainCurrency,
-                            tint: AppTheme.income,
-                            systemImage: "checkmark.circle.fill"
-                        )
-                    }
-                    Text(L10n.format("%@ vadeli ödemeler", viewModel.range.title))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    PlannedSummaryHeader(
+                        pending: viewModel.rangePending,
+                        paid: viewModel.rangePaid,
+                        currency: settings.mainCurrency
+                    )
                     if viewModel.overdueCount > 0 {
                         Label(L10n.format("%lld gecikmiş ödeme", viewModel.overdueCount), systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote.weight(.semibold))
@@ -317,4 +304,48 @@ struct PlannedPaymentListView: View {
 struct PlannedPaymentEditorRequest: Identifiable {
     let id = UUID()
     var draft: PlannedPaymentDraft
+}
+
+// MARK: - Dönem özeti
+
+/// Bekleyen tutar büyük; altında ödenen payını gösteren çubuk ve ödenen/toplam.
+private struct PlannedSummaryHeader: View {
+    let pending: Double
+    let paid: Double
+    let currency: Currency
+
+    private var total: Double { pending + paid }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Bekleyen")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(Formatters.money(pending, currency: currency))
+                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .foregroundStyle(pending > 0 ? AppTheme.expense : Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+            }
+            ProgressView(value: total > 0 ? paid / total : 0)
+                .tint(AppTheme.income)
+                .animation(.snappy, value: paid)
+            HStack {
+                Label {
+                    Text(L10n.format("Ödenen %@", Formatters.money(paid, currency: currency)))
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(AppTheme.income)
+                }
+                Spacer(minLength: 8)
+                Text(L10n.format("Toplam %@", Formatters.money(total, currency: currency)))
+                    .foregroundStyle(.secondary)
+            }
+            .font(.footnote.weight(.medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .combine)
+    }
 }

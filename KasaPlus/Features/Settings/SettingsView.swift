@@ -490,6 +490,8 @@ private struct CloudSyncSection: View {
 
     var body: some View {
         Section {
+            // Durum ve açıklama tek satırda: ayrı satır olunca araya çizgi giriyordu.
+            VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 SettingsRowLabel(title: L10n.text("iCloud yedeği"), systemImage: "icloud.fill", tint: AppTheme.accent)
                 Spacer(minLength: 8)
@@ -507,6 +509,8 @@ private struct CloudSyncSection: View {
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .padding(.leading, 36)
+            }
             }
         }
         .onAppear { monitor.refreshAccountStatus() }

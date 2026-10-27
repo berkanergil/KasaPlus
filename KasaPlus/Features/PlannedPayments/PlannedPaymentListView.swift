@@ -103,15 +103,21 @@ struct PlannedPaymentListView: View {
         List {
             Section {
                 ScreenHeader(title: "Planlı Ödemeler") {
-                    Button {
-                        editorRequest = PlannedPaymentEditorRequest(
-                            draft: .empty(currency: settings.defaultEntryCurrency)
-                        )
-                    } label: {
-                        HeaderIconLabel(systemName: "plus")
+                    // iOS 26'da alt çubuktaki "Ödeme planla" kullanılır (bkz. MainTabView).
+                    if #available(iOS 26.0, *) {
+                        // Başlık düğmeliyle aynı yükseklikte kalsın; hizası kaymasın.
+                        Color.clear.frame(width: 0, height: 38)
+                    } else {
+                        Button {
+                            editorRequest = PlannedPaymentEditorRequest(
+                                draft: .empty(currency: settings.defaultEntryCurrency)
+                            )
+                        } label: {
+                            HeaderIconLabel(systemName: "plus")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Yeni planlı ödeme")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Yeni planlı ödeme")
                 }
             }
             .listRowBackground(Color.clear)

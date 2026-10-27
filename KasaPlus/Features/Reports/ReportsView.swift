@@ -49,23 +49,29 @@ struct ReportsView: View {
             // Kaydırma ekranında liste boşluğu yok; 38 pt'lik düğme de başlığı ~5 pt
             // aşağı iter. Varlıklarım ile aynı hizada dursun diye yukarı alınır.
             ScreenHeader(title: "Raporlar", topPadding: -6) {
-                // Dönemin dökümü: muhasebeciye ya da kendine gönder.
-                Menu {
-                    Button {
-                        sharedFile = viewModel.export(.csv).map(SharedFile.init)
+                // iOS 26'da alt çubuktaki "Paylaş" kullanılır (bkz. MainTabView).
+                if #available(iOS 26.0, *) {
+                    // Başlık düğmeliyle aynı yükseklikte kalsın; hizası kaymasın.
+                    Color.clear.frame(width: 0, height: 38)
+                } else {
+                    // Dönemin dökümü: muhasebeciye ya da kendine gönder.
+                    Menu {
+                        Button {
+                            sharedFile = viewModel.export(.csv).map(SharedFile.init)
+                        } label: {
+                            Label("Excel (CSV)", systemImage: "tablecells")
+                        }
+                        Button {
+                            sharedFile = viewModel.export(.pdf).map(SharedFile.init)
+                        } label: {
+                            Label("PDF raporu", systemImage: "doc.richtext")
+                        }
                     } label: {
-                        Label("Excel (CSV)", systemImage: "tablecells")
+                        HeaderIconLabel(systemName: "square.and.arrow.up")
                     }
-                    Button {
-                        sharedFile = viewModel.export(.pdf).map(SharedFile.init)
-                    } label: {
-                        Label("PDF raporu", systemImage: "doc.richtext")
-                    }
-                } label: {
-                    HeaderIconLabel(systemName: "square.and.arrow.up")
+                    .disabled(!viewModel.hasData)
+                    .accessibilityLabel("Dışa aktar")
                 }
-                .disabled(!viewModel.hasData)
-                .accessibilityLabel("Dışa aktar")
             }
 
             PeriodBar(period: $viewModel.period, offset: $viewModel.periodOffset)

@@ -47,6 +47,21 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: lockService.isLocked)
+        // Yeni sürüm: yalnızca kullanıcı onaylarsa App Store açılır.
+        .alert(
+            "Yeni sürüm hazır",
+            isPresented: Binding(
+                get: { AppUpdateChecker.shared.availableUpdate != nil && !showsSplash && !lockService.isLocked },
+                // Kapatma düğmelerin işi: sıra belirsiz olduğundan burada temizlenmez.
+                set: { _ in }
+            ),
+            presenting: AppUpdateChecker.shared.availableUpdate
+        ) { _ in
+            Button("Güncelle") { AppUpdateChecker.shared.openStore() }
+            Button("Sonra", role: .cancel) { AppUpdateChecker.shared.postpone() }
+        } message: { update in
+            Text(L10n.format("Kasa+ %@ App Store'da. Yeni özellikler ve düzeltmeler için güncellemenizi öneririz.", update.version))
+        }
         .task {
             await bootstrap()
         }
@@ -70,6 +85,8 @@ struct RootView: View {
             guard newPhase == .active else { return }
             // Gönderilmemiş değişiklik varsa iCloud eşitlemesini kendiliğinden dene.
             CloudSyncMonitor.shared.appDidBecomeActive()
+            // App Store'da yeni sürüm varsa kullanıcıya sor.
+            AppUpdateChecker.shared.checkIfNeeded()
             // iCloud'dan gelen profiller ve profili olmayan eski kayıtlar
             session?.refreshProfilesAfterSync()
             // Eylem Düğmesi / Kontrol Merkezi'nden gelen yeni kayıt isteği
@@ -111,6 +128,7 @@ struct RootView: View {
         }
         #endif
         isRestoringSession = false
+        AppUpdateChecker.shared.checkIfNeeded()
 
         await exchangeRates.refreshIfNeeded()
         await notificationService.refreshAuthorizationStatus()

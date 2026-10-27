@@ -58,6 +58,7 @@
 		51A4564AD2ECC76742DFA0B7 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8916CEE2116E019EE22AC9C /* MainTabView.swift */; };
 		C0FFEE000000000000000101 /* ProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000201 /* ProfileRepository.swift */; };
 		542EBE8D9185D06D8B3661AF /* TransactionListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8E284CA397F52509136038 /* TransactionListViewModel.swift */; };
+		A1B2C3D4E5F6A7B8C9D0E1F2 /* AppUpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8C9D0E1F3 /* AppUpdateChecker.swift */; };
 		5849916196BFC2D3B6B64F94 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45C81B76E67CB38CA2D5ED3B /* AppTheme.swift */; };
 		605360407528E01B51A6A145 /* TransactionEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34BE392766EFE96D9509DEF /* TransactionEditorViewModel.swift */; };
 		6428F252CE4CA5DEA43F766C /* CurrencyConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C9984AAAD6AEA9792F3661 /* CurrencyConverter.swift */; };
@@ -217,6 +218,7 @@
 		39B123B3427F63C3CAF1423A /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
 		3AA5CC8CAA1D6E907DD02836 /* AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSession.swift; sourceTree = "<group>"; };
 		45C58C2947FFDCA190004C9E /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRowView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8C9D0E1F3 /* AppUpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateChecker.swift; sourceTree = "<group>"; };
 		45C81B76E67CB38CA2D5ED3B /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		465994AA270A28C15FD1A2C4 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
 		546BF03604041FA073531103 /* KasaPlus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KasaPlus.entitlements; sourceTree = "<group>"; };
@@ -643,6 +645,7 @@
 			children = (
 				F8C3848467CC4CAE98881CC6 /* AppSettings.swift */,
 				45C81B76E67CB38CA2D5ED3B /* AppTheme.swift */,
+				A1B2C3D4E5F6A7B8C9D0E1F3 /* AppUpdateChecker.swift */,
 				6DAB4B76F616C9B46D023206 /* DateHelpers.swift */,
 				465994AA270A28C15FD1A2C4 /* Formatters.swift */,
 			);
@@ -930,6 +933,7 @@
 				E3D39025332C82A0A7DB02B8 /* TransactionRepository.swift in Sources */,
 				832531114521FB1783E83585 /* AppSettings.swift in Sources */,
 				5849916196BFC2D3B6B64F94 /* AppTheme.swift in Sources */,
+				A1B2C3D4E5F6A7B8C9D0E1F2 /* AppUpdateChecker.swift in Sources */,
 				495AF141940F2C8175317991 /* DateHelpers.swift in Sources */,
 				348BE259E66592B07FF86761 /* Formatters.swift in Sources */,
 				DB8F94D70F3C7D24906838FE /* LockedView.swift in Sources */,

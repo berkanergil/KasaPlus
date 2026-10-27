@@ -116,7 +116,10 @@ final class CloudSyncMonitor {
             forName: ModelContext.didSave,
             object: nil,
             queue: nil
-        ) { [weak self] _ in
+        ) { [weak self] notification in
+            // Değişiklik içermeyen kayıtlar (ör. boş `save()`) gönderim başlatmaz;
+            // sayılsalardı durum hiç gelmeyecek bir gönderimi bekleyip "Eşitlenmedi"de kalırdı.
+            guard Self.containsChanges(notification) else { return }
             let savedAt = Date()
             Task { @MainActor in self?.noteLocalChange(at: savedAt) }
         })
@@ -188,9 +191,32 @@ final class CloudSyncMonitor {
     }
 
     private func autoSync() {
-        if let lastAutoSync, Date.now.timeIntervalSince(lastAutoSync) < 60 { return }
+        // Dakika dolmadıysa vazgeçmek yerine kalan süre kadar ertele; aksi halde
+        // başka bir olay gelmedikçe durum "Eşitlenmedi"de takılı kalıyordu.
+        if let lastAutoSync {
+            let remaining = 60 - Date.now.timeIntervalSince(lastAutoSync)
+            if remaining > 0 {
+                autoSyncTask?.cancel()
+                autoSyncTask = Task {
+                    try? await Task.sleep(for: .seconds(remaining))
+                    autoSyncTask = nil
+                    guard !Task.isCancelled, status == .pending else { return }
+                    autoSync()
+                }
+                return
+            }
+        }
         lastAutoSync = .now
         requestSync(session: nil)
+    }
+
+    nonisolated private static func containsChanges(_ notification: Notification) -> Bool {
+        guard let info = notification.userInfo else { return true }
+        let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+        return keys.contains { key in
+            guard let ids = info[key.rawValue] as? [PersistentIdentifier] else { return false }
+            return !ids.isEmpty
+        }
     }
 
     private struct EventSnapshot {
@@ -201,6 +227,8 @@ final class CloudSyncMonitor {
         let endDate: Date?
         let succeeded: Bool
         let errorMessage: String?
+        /// Sistemin kendiliğinden toparladığı hata (bkz. `isTransient`).
+        let isTransient: Bool
 
         init(_ event: NSPersistentCloudKitContainer.Event) {
             id = event.identifier
@@ -210,6 +238,7 @@ final class CloudSyncMonitor {
             endDate = event.endDate
             succeeded = event.succeeded
             errorMessage = event.error.map(CloudSyncMonitor.describe)
+            isTransient = event.error.map(CloudSyncMonitor.isTransient) ?? false
         }
     }
 
@@ -225,6 +254,11 @@ final class CloudSyncMonitor {
             if !event.isSetup { lastSuccess = endDate }
             if event.isExport { lastExportEnd = endDate }
             manualSyncTask?.cancel()
+        } else if event.isTransient {
+            // Bölge henüz yok / silinmiş, sunucu meşgul vb.: NSPersistentCloudKitContainer
+            // bölgeyi yeniden kurar ve kendisi yeniden dener. Kullanıcıya hata gösterilmez;
+            // gönderilmemiş değişiklik varsa durum "Eşitlenmedi" kalır ve yeniden denenir.
+            lastError = nil
         } else {
             lastError = event.errorMessage
         }
@@ -259,18 +293,45 @@ final class CloudSyncMonitor {
     }
 
     nonisolated private static func describe(_ error: Error) -> String {
-        if let ckError = error as? CKError {
-            switch ckError.code {
-            case .quotaExceeded:
-                return L10n.text("iCloud depolama alanı dolu.")
-            case .networkUnavailable, .networkFailure:
-                return L10n.text("İnternet bağlantısı yok.")
-            case .notAuthenticated:
-                return L10n.text("iCloud'a giriş yapılmamış.")
-            default:
-                break
-            }
+        let codes = ckErrorCodes(in: error)
+        if codes.contains(.quotaExceeded) {
+            return L10n.text("iCloud depolama alanınız dolu. Yeni kayıtlarınız bu cihazda duruyor; iOS Ayarlar ▸ [adınız] ▸ iCloud'dan yer açtığınızda kendiliğinden gönderilir.")
+        }
+        if codes.contains(.notAuthenticated) {
+            return L10n.text("iCloud'a giriş yapılmamış.")
+        }
+        if codes.contains(where: { $0 == .networkUnavailable || $0 == .networkFailure }) {
+            return L10n.text("İnternet bağlantısı yok.")
         }
         return L10n.text("iCloud ile eşitlenemedi.")
+    }
+
+    /// Sistemin kendiliğinden toparladığı hatalar. Örneğin ZONE_NOT_FOUND: ilk
+    /// kurulumda, yeni cihazda ya da kullanıcı iCloud verisini sildiğinde bölge
+    /// henüz yoktur; kapsayıcı onu oluşturup işlemi yeniden dener.
+    nonisolated private static func isTransient(_ error: Error) -> Bool {
+        let transient: Set<CKError.Code> = [
+            .zoneNotFound, .userDeletedZone, .changeTokenExpired, .zoneBusy,
+            .serviceUnavailable, .requestRateLimited, .operationCancelled, .serverRecordChanged,
+        ]
+        let codes = ckErrorCodes(in: error)
+        return !codes.isEmpty && codes.allSatisfy(transient.contains)
+    }
+
+    /// Hatanın kendisi, kısmi hatalar (`partialFailure`) ve alttaki hatalardaki CloudKit kodları.
+    nonisolated private static func ckErrorCodes(in error: Error, depth: Int = 0) -> [CKError.Code] {
+        guard depth < 4 else { return [] }
+        let nsError = error as NSError
+        var codes: [CKError.Code] = []
+        if nsError.domain == CKError.errorDomain, let code = CKError.Code(rawValue: nsError.code) {
+            if code != .partialFailure { codes.append(code) }
+        }
+        if let partial = nsError.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: Error] {
+            for item in partial.values { codes += ckErrorCodes(in: item, depth: depth + 1) }
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            codes += ckErrorCodes(in: underlying, depth: depth + 1)
+        }
+        return codes
     }
 }

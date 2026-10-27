@@ -513,7 +513,7 @@
 "Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi." = "Recent changes on this device haven't been sent to iCloud yet.";
 "iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur." = "Sign in to iCloud and turn on Kasa+ in Settings ▸ iCloud. Your records stay on this device.";
 "Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın." = "iCloud sync couldn't start this session. Close and reopen the app.";
-"iCloud depolama alanı dolu." = "Your iCloud storage is full.";
+"iCloud depolama alanınız dolu. Yeni kayıtlarınız bu cihazda duruyor; iOS Ayarlar ▸ [adınız] ▸ iCloud'dan yer açtığınızda kendiliğinden gönderilir." = "Your iCloud storage is full. New records are kept on this device and will be sent automatically once you free up space in iOS Settings ▸ [your name] ▸ iCloud.";
 "İnternet bağlantısı yok." = "No internet connection.";
 "iCloud'a giriş yapılmamış." = "Not signed in to iCloud.";
 "iCloud ile eşitlenemedi." = "Couldn't sync with iCloud.";
@@ -522,3 +522,9 @@
 "Bugüne dön" = "Back to today";
 "Ödenen %@" = "Paid %@";
 "Toplam %@" = "Total %@";
+"Yeni sürüm hazır" = "New version available";
+"Güncelle" = "Update";
+"Sonra" = "Later";
+"Kasa+ %@ App Store'da. Yeni özellikler ve düzeltmeler için güncellemenizi öneririz." = "Kasa+ %@ is on the App Store. We recommend updating for new features and fixes.";
+
+"Paylaş" = "Share";

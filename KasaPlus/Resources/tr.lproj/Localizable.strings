@@ -517,7 +517,7 @@
 "Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi." = "Bu cihazdaki son değişiklikler henüz iCloud'a gönderilmedi.";
 "iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur." = "iCloud'a giriş yapın ve Ayarlar ▸ iCloud'da Kasa+'ı açın. Kayıtlarınız bu cihazda durur.";
 "Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın." = "Bu oturumda iCloud eşitlemesi açılamadı. Uygulamayı kapatıp yeniden açın.";
-"iCloud depolama alanı dolu." = "iCloud depolama alanı dolu.";
+"iCloud depolama alanınız dolu. Yeni kayıtlarınız bu cihazda duruyor; iOS Ayarlar ▸ [adınız] ▸ iCloud'dan yer açtığınızda kendiliğinden gönderilir." = "iCloud depolama alanınız dolu. Yeni kayıtlarınız bu cihazda duruyor; iOS Ayarlar ▸ [adınız] ▸ iCloud'dan yer açtığınızda kendiliğinden gönderilir.";
 "İnternet bağlantısı yok." = "İnternet bağlantısı yok.";
 "iCloud'a giriş yapılmamış." = "iCloud'a giriş yapılmamış.";
 "iCloud ile eşitlenemedi." = "iCloud ile eşitlenemedi.";
@@ -526,3 +526,9 @@
 "Bugüne dön" = "Bugüne dön";
 "Ödenen %@" = "Ödenen %@";
 "Toplam %@" = "Toplam %@";
+"Yeni sürüm hazır" = "Yeni sürüm hazır";
+"Güncelle" = "Güncelle";
+"Sonra" = "Sonra";
+"Kasa+ %@ App Store'da. Yeni özellikler ve düzeltmeler için güncellemenizi öneririz." = "Kasa+ %@ App Store'da. Yeni özellikler ve düzeltmeler için güncellemenizi öneririz.";
+
+"Paylaş" = "Paylaş";

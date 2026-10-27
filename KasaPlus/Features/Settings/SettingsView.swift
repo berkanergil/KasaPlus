@@ -535,7 +535,11 @@ private struct CloudSyncSection: View {
             Label("Eşitlenmedi", systemImage: "exclamationmark.circle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)
-        case .noAccount, .disabled, .failed:
+        case .failed:
+            Label("Eşitlenmedi", systemImage: "exclamationmark.icloud.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+        case .noAccount, .disabled:
             Label("Kapalı", systemImage: "xmark.icloud.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)

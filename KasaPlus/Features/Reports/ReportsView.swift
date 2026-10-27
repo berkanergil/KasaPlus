@@ -12,6 +12,10 @@ struct ReportsView: View {
     @State private var selectedSliceID: UUID?
     @State private var sharedFile: SharedFile?
 
+    /// Alt çubuktaki "Paylaş" düğmesinden gelen istek (bkz. `MainTabView`).
+    var exportRequest: ReportExportRequest? = nil
+    var onExportHandled: () -> Void = {}
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -30,6 +34,7 @@ struct ReportsView: View {
         .onChange(of: session.dataVersion) { _, _ in viewModel?.load() }
         .onChange(of: settings.mainCurrency) { _, _ in refreshConverter() }
         .onChange(of: exchangeRates.snapshot) { _, _ in refreshConverter() }
+        .onChange(of: exportRequest) { _, request in handleExportRequest(request) }
         .sheet(item: $sharedFile) { file in
             ShareSheet(items: [file.url])
                 .presentationDetents([.medium, .large])
@@ -269,5 +274,15 @@ struct ReportsView: View {
     private func refreshConverter() {
         viewModel?.updateConverter(currentConverter)
         viewModel?.load()
+    }
+
+    private func handleExportRequest(_ request: ReportExportRequest?) {
+        guard let request else { return }
+        onExportHandled()
+        guard let viewModel, viewModel.hasData else {
+            Haptics.error()
+            return
+        }
+        sharedFile = viewModel.export(request.format).map(SharedFile.init)
     }
 }

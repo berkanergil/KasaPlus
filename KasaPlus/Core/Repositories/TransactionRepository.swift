@@ -218,7 +218,17 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         }
 
         let results = try context.fetch(descriptor)
-        return results.filter { (scope?.contains($0.profileID) ?? true) && matches($0, filter: filter) }
+        let search = TransactionSearch(filter.searchText)
+        // Arama kategori adına da bakar; adlar bir kez okunur.
+        var categoryNames: [UUID: String] = [:]
+        if search != nil {
+            let categories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
+            for category in categories { categoryNames[category.id] = category.name }
+        }
+        return results.filter { item in
+            guard scope?.contains(item.profileID) ?? true, matches(item, filter: filter) else { return false }
+            return search?.matches(item, categoryName: categoryNames[item.categoryID]) ?? true
+        }
     }
 
     private func matches(_ item: FinanceTransaction, filter: TransactionFilter) -> Bool {
@@ -226,11 +236,6 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         if !filter.categoryIDs.isEmpty, !filter.categoryIDs.contains(item.categoryID) { return false }
         if !filter.paymentMethods.isEmpty, !filter.paymentMethods.contains(item.paymentMethod) { return false }
         if !filter.currencies.isEmpty, !filter.currencies.contains(item.currency) { return false }
-        if !filter.searchText.isEmpty {
-            let needle = filter.searchText.lowercased()
-            let haystack = (item.note ?? "").lowercased()
-            if !haystack.contains(needle) { return false }
-        }
         return true
     }
 
@@ -414,5 +419,61 @@ final class SwiftDataTransactionRepository: TransactionRepositoryProtocol {
         )
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first?.date
+    }
+}
+
+// MARK: - Arama
+
+/// İşlem listesindeki arama: not, kategori adı ve tutarda arar.
+///
+/// - Türkçe harfler bağışlanır: "İnternet", "internet" ve "INTERNET" aynıdır;
+///   "odeme" yazan "Ödeme"yi, "isik" yazan "Işık"ı bulur. (Düz `lowercased()`
+///   "İ"yi "i̇" yapıp "I"yı "ı" yerine "i" yaptığı için bunlar kaçıyordu.)
+/// - Ayrışık yazılmış harfler (ör. başka uygulamadan yapıştırılan "o" + "¨") de eşleşir.
+/// - Kesme işaretleri yok sayılır: "migrostan" → "Migros'tan".
+/// - Birden çok kelime sırası fark etmeksizin hepsi geçen kayıtları bulur:
+///   "market migros" → "Migros market alışverişi".
+/// - Yalnız rakamlardan oluşan kelime tutarda da aranır: "250" → ₺250,00 ya da ₺1.250,00.
+struct TransactionSearch: Equatable {
+    private let terms: [String]
+
+    init?(_ text: String) {
+        let terms = text
+            .split(whereSeparator: { $0.isWhitespace })
+            .map { Self.normalize(String($0)) }
+            .filter { !$0.isEmpty }
+        guard !terms.isEmpty else { return nil }
+        self.terms = terms
+    }
+
+    func matches(_ item: FinanceTransaction, categoryName: String?) -> Bool {
+        let haystack = Self.normalize([item.note ?? "", categoryName ?? ""].joined(separator: " "))
+        let amountDigits = String(Int(item.amount.rounded(.down)))
+        return terms.allSatisfy { term in
+            if haystack.contains(term) { return true }
+            return term.allSatisfy(\.isNumber) && amountDigits.contains(term)
+        }
+    }
+
+    /// Harf büyüklüğü ve Türkçe işaretler olmadan karşılaştırılabilir biçim.
+    static func normalize(_ text: String) -> String {
+        var result = ""
+        result.reserveCapacity(text.count)
+        for character in text {
+            switch character {
+            case "ı", "I", "İ", "i": result.append("i")
+            case "ş", "Ş": result.append("s")
+            case "ğ", "Ğ": result.append("g")
+            case "ü", "Ü": result.append("u")
+            case "ö", "Ö": result.append("o")
+            case "ç", "Ç": result.append("c")
+            // Kesme işareti yok sayılır: "Migros'tan", "Migros’tan" (iOS klavyesinin
+            // eğik kesmesi) ve "migrostan" aynı kabul edilir.
+            case "'", "’", "‘", "`", "´": continue
+            default: result.append(character)
+            }
+        }
+        // Kalan harfler (â, é…) için aksan ve büyük/küçük harf farkı da kaldırılır.
+        return result.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 }

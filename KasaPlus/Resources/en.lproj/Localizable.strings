@@ -381,7 +381,6 @@
 "Gelir kategorileri" = "Income categories";
 "Gider kategorileri" = "Expense categories";
 "Kullanımda" = "In use";
-"Notlarda ara" = "Search notes";
 "Gelir Kategorileri" = "Income Categories";
 "Gider Kategorileri" = "Expense Categories";
 "Tercihler" = "Preferences";
@@ -528,3 +527,4 @@
 "Kasa+ %@ App Store'da. Yeni özellikler ve düzeltmeler için güncellemenizi öneririz." = "Kasa+ %@ is on the App Store. We recommend updating for new features and fixes.";
 
 "Paylaş" = "Share";
+"Not, kategori ya da tutar ara" = "Search notes, categories or amounts";

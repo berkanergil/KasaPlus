@@ -63,7 +63,7 @@ struct TransactionListView: View {
                         // iOS 26'da ekleme, sekme çubuğunun üstündeki araç çubuğunda.
                         if #available(iOS 26.0, *) {} else { addMenu }
                     }
-                    InlineSearchField(text: $viewModel.filter.searchText, prompt: "Notlarda ara")
+                    InlineSearchField(text: $viewModel.filter.searchText, prompt: "Not, kategori ya da tutar ara")
                     PeriodBar(
                         period: $viewModel.period,
                         offset: $viewModel.periodOffset,

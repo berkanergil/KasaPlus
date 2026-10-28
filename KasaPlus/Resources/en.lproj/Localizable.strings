@@ -528,3 +528,23 @@
 
 "Paylaş" = "Share";
 "Not, kategori ya da tutar ara" = "Search notes, categories or amounts";
+"Fotoğraf ekle" = "Add photo";
+"Fotoğraf eklendi" = "Photo added";
+"Belgeyi tara" = "Scan document";
+"Belge okunuyor…" = "Reading document…";
+"Fotoğrafı göster" = "Show photo";
+"Fotoğrafı kaldır" = "Remove photo";
+"Fotoğraf var" = "Has photo";
+"Fotoğraf yalnızca ilk ödemeye eklenir." = "The photo is added to the first payment only.";
+"Bildirimler" = "Notifications";
+"Güvenlik" = "Security";
+"Görünüm ve Ses" = "Appearance & Sound";
+"Hakkında" = "About";
+"Sürüm" = "Version";
+"Güncellemeleri denetle" = "Check for updates";
+"Kasa+'ı değerlendir" = "Rate Kasa+";
+"Güncel" = "Up to date";
+"Denetlenemedi" = "Couldn't check";
+"Haftalık özet, her pazar 20:00'de bu haftaki harcamanızı geçen haftayla karşılaştırır." = "The weekly summary compares this week's spending with last week's every Sunday at 20:00.";
+"Açıkken Kasa+ her açılışta ve 15 saniyeden uzun arka planda kaldıktan sonra kilidi açmanızı ister." = "When on, Kasa+ asks you to unlock each time it opens and after 15 seconds in the background.";
+"Toplamlar ve raporlar ana para biriminde gösterilir; profile ayrı bir birim atadıysanız o profilde onunki geçerlidir. Yeni kayıtlar yeni kayıt birimiyle açılır." = "Totals and reports are shown in the main currency; if a profile has its own currency, that one applies in that profile. New entries start in the new entry currency.";

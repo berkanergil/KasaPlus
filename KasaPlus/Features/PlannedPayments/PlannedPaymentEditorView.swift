@@ -93,6 +93,25 @@ struct PlannedPaymentEditorView: View {
                         .lineLimit(1...4)
                 }
 
+                // Fatura, sözleşme, çek vb. Eklenince boş tutar ve başlık belgeden doldurulur.
+                Section {
+                    ReceiptRow(
+                        imageData: $draft.receiptImageData,
+                        titles: .document
+                    ) { image in
+                        let result = await ReceiptScanner.scan(image)
+                        if draft.amount == 0, let amount = result.amount { draft.amount = amount }
+                        if draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                           let merchant = result.merchant {
+                            draft.title = merchant
+                        }
+                    }
+                } footer: {
+                    if draft.isRecurring && !isEditing {
+                        Text("Fotoğraf yalnızca ilk ödemeye eklenir.")
+                    }
+                }
+
                 if let errorMessage {
                     Section {
                         Text(errorMessage)

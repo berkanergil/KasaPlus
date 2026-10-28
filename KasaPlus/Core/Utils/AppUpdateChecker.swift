@@ -30,6 +30,7 @@ final class AppUpdateChecker {
         static let lastCheck = "appUpdate.lastCheck"
         static let postponedVersion = "appUpdate.postponedVersion"
         static let postponedAt = "appUpdate.postponedAt"
+        static let trackID = "appUpdate.trackID"
     }
 
     /// Denetimler arası en az süre.
@@ -62,6 +63,31 @@ final class AppUpdateChecker {
         }
     }
 
+    enum ManualCheckResult { case upToDate, updateAvailable, failed }
+
+    /// Ayarlar ▸ "Güncellemeleri denetle": bekleme sürelerine bakmadan denetler.
+    /// Yeni sürüm varsa uyarı (RootView) gösterilir.
+    func checkNow() async -> ManualCheckResult {
+        guard let update = await fetchLatest() else { return .failed }
+        defaults.set(Date.now, forKey: Keys.lastCheck)
+        guard Self.isVersion(update.version, newerThan: currentVersion) else { return .upToDate }
+        availableUpdate = update
+        return .updateAvailable
+    }
+
+    /// App Store'daki değerlendirme sayfası. Uygulama kimliği ilk denetimde saklanır.
+    func openReviewPage() async {
+        if defaults.integer(forKey: Keys.trackID) == 0 { _ = await fetchLatest() }
+        let trackID = defaults.integer(forKey: Keys.trackID)
+        guard trackID != 0,
+              let url = URL(string: "https://apps.apple.com/app/id\(trackID)?action=write-review") else { return }
+        await UIApplication.shared.open(url)
+    }
+
+    var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+    }
+
     /// "Güncelle": App Store'daki sayfayı açar.
     func openStore() {
         guard let update = availableUpdate else { return }
@@ -87,6 +113,7 @@ final class AppUpdateChecker {
 
     private struct LookupResponse: Decodable {
         struct Result: Decodable {
+            let trackId: Int?
             let version: String
             let trackViewUrl: String
             let minimumOsVersion: String?
@@ -111,6 +138,7 @@ final class AppUpdateChecker {
                   let response = try? JSONDecoder().decode(LookupResponse.self, from: data),
                   let result = response.results.first,
                   let storeURL = URL(string: result.trackViewUrl) else { continue }
+            if let trackID = result.trackId { defaults.set(trackID, forKey: Keys.trackID) }
             // Yeni sürüm bu iOS sürümünü desteklemiyorsa sorulmaz.
             if let minimum = result.minimumOsVersion,
                Self.isVersion(minimum, newerThan: UIDevice.current.systemVersion) { return nil }

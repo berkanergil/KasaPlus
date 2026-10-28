@@ -9,7 +9,27 @@ import VisionKit
 /// metin tanıma için üst ekrana verilir (tutar, tarih, mağaza adı).
 struct ReceiptRow: View {
 
+    /// Satırdaki metinler: işlemlerde "Fiş", planlı ödemelerde "Fotoğraf".
+    struct Titles {
+        let add: LocalizedStringKey
+        let added: LocalizedStringKey
+        let scan: LocalizedStringKey
+        let reading: LocalizedStringKey
+        let show: LocalizedStringKey
+        let remove: LocalizedStringKey
+
+        static let receipt = Titles(
+            add: "Fiş ekle", added: "Fiş eklendi", scan: "Fişi tara",
+            reading: "Fiş okunuyor…", show: "Fişi göster", remove: "Fişi kaldır"
+        )
+        static let document = Titles(
+            add: "Fotoğraf ekle", added: "Fotoğraf eklendi", scan: "Belgeyi tara",
+            reading: "Belge okunuyor…", show: "Fotoğrafı göster", remove: "Fotoğrafı kaldır"
+        )
+    }
+
     @Binding var imageData: Data?
+    var titles: Titles = .receipt
     let onImage: (UIImage) async -> Void
 
     @State private var pickerItem: PhotosPickerItem?
@@ -32,13 +52,13 @@ struct ReceiptRow: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Fişi göster")
+                    .accessibilityLabel(titles.show)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Fiş eklendi")
+                        Text(titles.added)
                             .font(.subheadline)
                         if isReading {
-                            Label("Fiş okunuyor…", systemImage: "text.viewfinder")
+                            Label(titles.reading, systemImage: "text.viewfinder")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -51,7 +71,7 @@ struct ReceiptRow: View {
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(AppTheme.expense)
-                    .accessibilityLabel("Fişi kaldır")
+                    .accessibilityLabel(titles.remove)
                 }
             } else {
                 Menu {
@@ -59,7 +79,7 @@ struct ReceiptRow: View {
                         Button {
                             isScannerPresented = true
                         } label: {
-                            Label("Fişi tara", systemImage: "doc.viewfinder")
+                            Label(titles.scan, systemImage: "doc.viewfinder")
                         }
                     }
                     Button {
@@ -68,7 +88,7 @@ struct ReceiptRow: View {
                         Label("Fotoğraflardan seç", systemImage: "photo.on.rectangle")
                     }
                 } label: {
-                    Label("Fiş ekle", systemImage: "paperclip")
+                    Label(titles.add, systemImage: "paperclip")
                 }
             }
         }

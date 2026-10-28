@@ -11,6 +11,8 @@ struct PlannedPaymentDraft: Equatable, Sendable {
     var categoryID: UUID?
     var paymentMethod: PaymentMethod
     var note: String
+    /// Fatura / belge fotoğrafı (JPEG).
+    var receiptImageData: Data?
     var reminderEnabled: Bool
     var reminderOffsets: Set<ReminderOffset> = ReminderOffset.defaultSelection
     var reminderRepeat: ReminderRepeat = .none
@@ -84,6 +86,7 @@ struct PlannedPaymentDraft: Equatable, Sendable {
         self.categoryID = payment.categoryID
         self.paymentMethod = payment.paymentMethod
         self.note = payment.note ?? ""
+        self.receiptImageData = payment.hasReceipt ? payment.receiptImageData : nil
         self.reminderEnabled = payment.reminderEnabled
         self.reminderOffsets = payment.reminderOffsets
         self.reminderRepeat = payment.reminderRepeat
@@ -185,6 +188,8 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             existing.paymentMethod = draft.paymentMethod
             existing.bankID = bankID
             existing.note = trimmedNote.isEmpty ? nil : trimmedNote
+            existing.receiptImageData = draft.receiptImageData
+            existing.hasReceipt = draft.receiptImageData != nil
             existing.reminderEnabled = draft.reminderEnabled
             existing.reminderOffsets = draft.reminderOffsets
             existing.reminderRepeat = draft.reminderRepeat
@@ -226,6 +231,9 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             trimmedNote: trimmedNote,
             recurrenceGroupID: recurrenceGroupID
         )
+        // Fotoğraf yalnızca ilk kayda eklenir; tekrarlara kopyalanmaz.
+        created.receiptImageData = draft.receiptImageData
+        created.hasReceipt = draft.receiptImageData != nil
         context.insert(created)
 
         for dueDate in dates.dropFirst() {
@@ -336,6 +344,11 @@ final class SwiftDataPlannedPaymentRepository: PlannedPaymentRepositoryProtocol 
             profileID: target.profileID,
             userID: target.userID
         )
+        // Fatura fotoğrafı gider kaydına da geçer.
+        if target.hasReceipt, let receipt = target.receiptImageData {
+            transaction.receiptImageData = receipt
+            transaction.hasReceipt = true
+        }
         context.insert(transaction)
 
         target.status = .paid

@@ -14,6 +14,9 @@ struct SettingsView: View {
     @State private var isCategoryManagerPresented = false
     @State private var isProfileManagerPresented = false
     @State private var isBudgetManagerPresented = false
+    @State private var updateCheck: UpdateCheckState = .idle
+
+    private enum UpdateCheckState: Equatable { case idle, checking, upToDate, failed }
 
     var body: some View {
         NavigationStack {
@@ -30,8 +33,11 @@ struct SettingsView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 managementSection
-                preferencesSection
+                notificationsSection
+                securitySection
+                appearanceSection
                 currencySection
+                aboutSection
             }
             // Diğer sayfalarla uyum için satırlar varsayılandan 1 punto küçük.
             .font(.system(size: 16))
@@ -114,9 +120,40 @@ struct SettingsView: View {
         return "\(session.fetchBudgets().count)"
     }
 
-    // MARK: - Tercihler (kilit, hatırlatmalar, görünüm)
+    // MARK: - Bildirimler
 
-    private var preferencesSection: some View {
+    private var notificationsSection: some View {
+        Section {
+            reminderRow
+
+            Toggle(isOn: Binding(
+                get: { settings.weeklySummaryEnabled },
+                set: { settings.weeklySummaryEnabled = $0 }
+            )) {
+                SettingsRowLabel(
+                    title: L10n.text("Haftalık özet"),
+                    systemImage: "calendar.badge.clock",
+                    tint: .orange
+                )
+            }
+            .disabled(!notifications.isAuthorized)
+        } header: {
+            Text("Bildirimler")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Haftalık özet, her pazar 20:00'de bu haftaki harcamanızı geçen haftayla karşılaştırır.")
+                if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
+                    Text("iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; \(notifications.skippedPaymentCount) ödemenin hatırlatması uygulamayı açtığınızda kurulacak.")
+                        .foregroundStyle(.orange)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Güvenlik
+
+    private var securitySection: some View {
         Section {
             Toggle(isOn: Binding(
                 get: { lockService.isEnabled },
@@ -126,36 +163,35 @@ struct SettingsView: View {
             )) {
                 SettingsRowLabel(
                     title: L10n.format("%@ ile kilitle", lockService.biometryDescription),
-                    systemImage: "faceid",
-                    tint: AppTheme.accent
+                    systemImage: lockIcon,
+                    tint: .indigo
                 )
             }
             .disabled(!lockService.isBiometryAvailable)
-
-            reminderRow
-
-            Toggle(isOn: Binding(
-                get: { settings.launchSoundEnabled },
-                set: { settings.launchSoundEnabled = $0 }
-            )) {
-                SettingsRowLabel(
-                    title: L10n.text("Açılış sesi"),
-                    systemImage: "speaker.wave.2",
-                    tint: AppTheme.accent
-                )
+        } header: {
+            Text("Güvenlik")
+        } footer: {
+            if lockService.isBiometryAvailable {
+                Text("Açıkken Kasa+ her açılışta ve 15 saniyeden uzun arka planda kaldıktan sonra kilidi açmanızı ister.")
+            } else {
+                Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
             }
+        }
+    }
 
-            Toggle(isOn: Binding(
-                get: { settings.weeklySummaryEnabled },
-                set: { settings.weeklySummaryEnabled = $0 }
-            )) {
-                SettingsRowLabel(
-                    title: L10n.text("Haftalık özet"),
-                    systemImage: "calendar.badge.clock",
-                    tint: AppTheme.accent
-                )
-            }
+    private var lockIcon: String {
+        switch lockService.biometryDescription {
+        case "Face ID": return "faceid"
+        case "Touch ID": return "touchid"
+        case "Optic ID": return "opticid"
+        default: return "lock.fill"
+        }
+    }
 
+    // MARK: - Görünüm
+
+    private var appearanceSection: some View {
+        Section {
             Picker(selection: Binding(
                 get: { settings.appearance },
                 set: { settings.appearance = $0 }
@@ -167,7 +203,7 @@ struct SettingsView: View {
                 SettingsRowLabel(
                     title: L10n.text("Tema"),
                     systemImage: "circle.lefthalf.filled",
-                    tint: AppTheme.accent
+                    tint: .purple
                 )
             }
             .pickerStyle(.menu)
@@ -183,24 +219,23 @@ struct SettingsView: View {
                 SettingsRowLabel(
                     title: L10n.text("Uygulama dili"),
                     systemImage: "globe",
-                    tint: AppTheme.accent
+                    tint: .blue
                 )
             }
             .pickerStyle(.menu)
-        } header: {
-            Text("Tercihler")
-        } footer: {
-            // Yalnızca dikkat gerektiren durumlarda not gösterilir.
-            VStack(alignment: .leading, spacing: 4) {
-                if !lockService.isBiometryAvailable {
-                    Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
-                }
-                if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
-                    Text("iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; \(notifications.skippedPaymentCount) ödemenin hatırlatması uygulamayı açtığınızda kurulacak.")
-                        .foregroundStyle(.orange)
-                }
+
+            Toggle(isOn: Binding(
+                get: { settings.launchSoundEnabled },
+                set: { settings.launchSoundEnabled = $0 }
+            )) {
+                SettingsRowLabel(
+                    title: L10n.text("Açılış sesi"),
+                    systemImage: "speaker.wave.2.fill",
+                    tint: .pink
+                )
             }
-            .fixedSize(horizontal: false, vertical: true)
+        } header: {
+            Text("Görünüm ve Ses")
         }
     }
 
@@ -209,14 +244,22 @@ struct SettingsView: View {
     @ViewBuilder
     private var reminderRow: some View {
         if notifications.isAuthorized {
-            SettingsValueRow(
-                title: L10n.text("Hatırlatmalar"),
-                systemImage: "bell.badge",
-                tint: AppTheme.income,
-                value: notifications.scheduledCount > 0
-                    ? L10n.format("Açık · %lld", notifications.scheduledCount)
-                    : L10n.text("Açık")
-            )
+            // Ses, kilit ekranı vb. iOS'ta ayarlanır.
+            Button {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Hatırlatmalar"),
+                    systemImage: "bell.badge.fill",
+                    tint: .red,
+                    value: notifications.scheduledCount > 0
+                        ? L10n.format("Açık · %lld", notifications.scheduledCount)
+                        : L10n.text("Açık")
+                )
+            }
+            .tint(.primary)
         } else if notifications.authorizationStatus == .notDetermined {
             Button {
                 Task {
@@ -265,7 +308,7 @@ struct SettingsView: View {
                 SettingsRowLabel(
                     title: L10n.text("Ana para birimi"),
                     systemImage: "chart.bar.doc.horizontal",
-                    tint: AppTheme.accent
+                    tint: AppTheme.income
                 )
             }
             .pickerStyle(.menu)
@@ -281,7 +324,7 @@ struct SettingsView: View {
                 SettingsRowLabel(
                     title: L10n.text("Yeni kayıt birimi"),
                     systemImage: "plus.square",
-                    tint: AppTheme.accent
+                    tint: .teal
                 )
             }
             .pickerStyle(.menu)
@@ -291,7 +334,7 @@ struct SettingsView: View {
                 SettingsRowLabel(
                     title: L10n.text("Döviz kurları"),
                     systemImage: "arrow.left.arrow.right",
-                    tint: AppTheme.accent
+                    tint: .cyan
                 )
                 Spacer(minLength: 8)
                 Text(ratesStatus)
@@ -313,6 +356,83 @@ struct SettingsView: View {
             }
         } header: {
             Text("Para Birimi")
+        } footer: {
+            Text("Toplamlar ve raporlar ana para biriminde gösterilir; profile ayrı bir birim atadıysanız o profilde onunki geçerlidir. Yeni kayıtlar yeni kayıt birimiyle açılır.")
+        }
+    }
+
+    // MARK: - Hakkında
+
+    private var aboutSection: some View {
+        Section {
+            HStack(spacing: 8) {
+                SettingsRowLabel(
+                    title: L10n.text("Sürüm"),
+                    systemImage: "info.circle.fill",
+                    tint: .gray
+                )
+                Spacer(minLength: 8)
+                Text("\(AppUpdateChecker.shared.currentVersion) (\(AppUpdateChecker.shared.buildNumber))")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+
+            Button {
+                updateCheck = .checking
+                Task {
+                    switch await AppUpdateChecker.shared.checkNow() {
+                    case .upToDate: updateCheck = .upToDate
+                    case .updateAvailable: updateCheck = .idle
+                    case .failed: updateCheck = .failed
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    SettingsRowLabel(
+                        title: L10n.text("Güncellemeleri denetle"),
+                        systemImage: "arrow.down.app.fill",
+                        tint: AppTheme.accent
+                    )
+                    Spacer(minLength: 8)
+                    updateCheckStatus
+                }
+            }
+            .tint(.primary)
+            .disabled(updateCheck == .checking)
+
+            Button {
+                Task { await AppUpdateChecker.shared.openReviewPage() }
+            } label: {
+                SettingsDisclosureRow(
+                    title: L10n.text("Kasa+'ı değerlendir"),
+                    systemImage: "star.fill",
+                    tint: .yellow,
+                    value: ""
+                )
+            }
+            .tint(.primary)
+        } header: {
+            Text("Hakkında")
+        }
+    }
+
+    @ViewBuilder
+    private var updateCheckStatus: some View {
+        switch updateCheck {
+        case .idle:
+            EmptyView()
+        case .checking:
+            ProgressView().controlSize(.small)
+        case .upToDate:
+            Label("Güncel", systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.income)
+        case .failed:
+            Text("Denetlenemedi")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
         }
     }
 

@@ -152,6 +152,13 @@ final class PlannedPayment {
     var bankID: UUID?
     var note: String?
 
+    /// Fatura / belge fotoğrafı (JPEG). Büyük olduğu için ayrı dosyada tutulur;
+    /// CloudKit'te varlık (asset) olarak eşitlenir. Tekrarlayan planlarda yalnızca
+    /// eklendiği kayıtta durur (her tekrara kopyalanmaz; iCloud alanı dolmasın).
+    @Attribute(.externalStorage) var receiptImageData: Data?
+    /// Listelerde fotoğrafı yüklemeden simge gösterebilmek için.
+    var hasReceipt: Bool = false
+
     /// Kaydın ait olduğu profil (`Profile.id`). Profil desteğinden önceki kayıtlarda
     /// `nil` gelir; `ProfileMigrator` bunları ilk profile atar.
     var profileID: UUID?

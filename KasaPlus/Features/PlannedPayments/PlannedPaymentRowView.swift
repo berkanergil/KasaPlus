@@ -35,6 +35,12 @@ struct PlannedPaymentRowView: View {
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
+                    if payment.hasReceipt {
+                        Image(systemName: "paperclip")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                            .accessibilityLabel("Fotoğraf var")
+                    }
                     if payment.status == .pending && !payment.reminderEnabled {
                         Image(systemName: "bell.slash")
                             .font(.caption2)

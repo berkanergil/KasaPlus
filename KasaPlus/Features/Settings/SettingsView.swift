@@ -140,14 +140,11 @@ struct SettingsView: View {
         } header: {
             Text("Bildirimler")
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Haftalık özet, her pazar 20:00'de bu haftaki harcamanızı geçen haftayla karşılaştırır.")
-                if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
-                    Text("iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; \(notifications.skippedPaymentCount) ödemenin hatırlatması uygulamayı açtığınızda kurulacak.")
-                        .foregroundStyle(.orange)
-                }
+            // Yalnızca dikkat gerektiğinde.
+            if notifications.isAuthorized, notifications.skippedPaymentCount > 0 {
+                Text("iOS'un bildirim sınırı nedeniyle en yakın hatırlatmalar kuruldu; \(notifications.skippedPaymentCount) ödemenin hatırlatması uygulamayı açtığınızda kurulacak.")
+                    .foregroundStyle(.orange)
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -171,9 +168,8 @@ struct SettingsView: View {
         } header: {
             Text("Güvenlik")
         } footer: {
-            if lockService.isBiometryAvailable {
-                Text("Açıkken Kasa+ her açılışta ve 15 saniyeden uzun arka planda kaldıktan sonra kilidi açmanızı ister.")
-            } else {
+            // Yalnızca kilit açılamadığında: düğmenin neden kapalı olduğu.
+            if !lockService.isBiometryAvailable {
                 Text("Bu cihazda biyometrik doğrulama veya cihaz parolası tanımlı değil.")
             }
         }
@@ -356,8 +352,6 @@ struct SettingsView: View {
             }
         } header: {
             Text("Para Birimi")
-        } footer: {
-            Text("Toplamlar ve raporlar ana para biriminde gösterilir; profile ayrı bir birim atadıysanız o profilde onunki geçerlidir. Yeni kayıtlar yeni kayıt birimiyle açılır.")
         }
     }
 

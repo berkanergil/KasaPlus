@@ -20,7 +20,7 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             DashboardView(
                 onQuickAdd: { quickAddType = $0 },
-                onShowPlannedPayments: { selectedTab = .planned }
+                onShowTransactions: { selectedTab = .transactions }
             )
             .tabItem { Label("Varlıklarım", systemImage: "banknote.fill") }
             .tag(Tab.dashboard)

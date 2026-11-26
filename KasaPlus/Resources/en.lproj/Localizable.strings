@@ -16,7 +16,7 @@
 "Tümü" = "All";
 "Geri al" = "Undo";
 "Ertele" = "Postpone";
-"Ödedim" = "Paid";
+"Ödedim" = "Mark paid";
 "Ödedim, gidere ekle" = "Mark paid and add expense";
 "Yeni işlem" = "New transaction";
 "Yeni planlı ödeme" = "New planned payment";
@@ -545,3 +545,6 @@
 "Kasa+'ı değerlendir" = "Rate Kasa+";
 "Güncel" = "Up to date";
 "Denetlenemedi" = "Couldn't check";
+"Hesap hareketleri · %@" = "Account activity · %@";
+"Bu ayki harcamalar · %@" = "Spending this month · %@";
+"Diğer" = "Other";

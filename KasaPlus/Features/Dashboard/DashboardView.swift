@@ -4,7 +4,7 @@ import TipKit
 struct DashboardView: View {
 
     let onQuickAdd: (TransactionType) -> Void
-    let onShowPlannedPayments: () -> Void
+    let onShowTransactions: () -> Void
 
     @Environment(AppSession.self) private var session
     @Environment(AppSettings.self) private var settings
@@ -12,7 +12,6 @@ struct DashboardView: View {
 
     @State private var viewModel: DashboardViewModel?
     @State private var editorMode: TransactionEditorView.Mode?
-    @State private var paidConfirmation: PlannedPayment?
     @State private var pendingDeletion: FinanceTransaction?
     @State private var isBudgetManagerPresented = false
 
@@ -61,76 +60,6 @@ struct DashboardView: View {
         } message: {
             Text("Bu işlem geri alınamaz.")
         }
-        .confirmationDialog(
-            "Gidere eklensin mi?",
-            isPresented: Binding(
-                get: { paidConfirmation != nil },
-                set: { if !$0 { paidConfirmation = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Ödedim, gidere ekle") {
-                if let paidConfirmation, session.markPlannedPaymentPaid(id: paidConfirmation.id) { Haptics.success() }
-                paidConfirmation = nil
-            }
-            Button("Vazgeç", role: .cancel) { paidConfirmation = nil }
-        } message: {
-            if let paidConfirmation {
-                Text("\(paidConfirmation.title) — \(Formatters.money(paidConfirmation.amount, currency: paidConfirmation.currency)) tutarında bir gider kaydı oluşturulacak.")
-            }
-        }
-    }
-
-    // MARK: - Yaklaşan planlı ödemeler
-
-    @ViewBuilder
-    private func upcomingPaymentsCard() -> some View {
-        let upcoming = Array(session.upcomingPlannedPayments(within: 7).prefix(4))
-        if !upcoming.isEmpty {
-            CardContainer {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Label("Yaklaşan Ödemeler", systemImage: "calendar.badge.clock")
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Button("Tümü") { onShowPlannedPayments() }
-                            .font(.caption.weight(.semibold))
-                    }
-
-                    ForEach(Array(upcoming.enumerated()), id: \.element.id) { index, payment in
-                        HStack(spacing: 12) {
-                            CategoryIconBadge(
-                                iconName: session.category(id: payment.categoryID)?.iconName ?? "calendar",
-                                colorHex: session.category(id: payment.categoryID)?.colorHex ?? "#889096",
-                                size: 32
-                            )
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(payment.title)
-                                    .font(.footnote.weight(.medium))
-                                    .lineLimit(1)
-                                Text(payment.dueDescription())
-                                    .font(.caption2)
-                                    .foregroundStyle(payment.isOverdue() ? AppTheme.expense : .secondary)
-                            }
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 4) {
-                                Text(Formatters.money(payment.amount, currency: payment.currency))
-                                    .font(.footnote.weight(.semibold))
-                                    .lineLimit(1)
-                                Button("Ödedim") { paidConfirmation = payment }
-                                    .font(.caption2.weight(.semibold))
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.mini)
-                            }
-                        }
-
-                        if index < upcoming.count - 1 {
-                            Divider().padding(.leading, 44)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     // MARK: - İçerik
@@ -171,20 +100,21 @@ struct DashboardView: View {
             TipView(FirstEntryTip())
             TipView(SiriTip())
         } leading: {
+            // Banka özeti gibi: kartın hemen altında hesap hareketleri.
+            recentCard(viewModel)
+        } trailing: {
             if let asset = viewModel.selectedAsset, !asset.methods.isEmpty {
                 methodsCard(asset)
+            }
+
+            if !viewModel.monthSpending.isEmpty, let asset = viewModel.selectedAsset {
+                spendingCard(viewModel.monthSpending, currency: asset.currency)
             }
 
             // Bütçe
             if !viewModel.budgetProgress.isEmpty {
                 budgetCard(viewModel)
             }
-        } trailing: {
-            // Yaklaşan planlı ödemeler
-            upcomingPaymentsCard()
-
-            // Son hareketler (seçili para biriminde)
-            recentCard(viewModel)
         }
         .onChange(of: viewModel.selectedCurrency) { _, _ in viewModel.refreshRecent() }
     }
@@ -288,12 +218,70 @@ struct DashboardView: View {
         }
     }
 
+    /// Bu ayın giderleri, en büyük kategoriler ve payları.
+    private func spendingCard(_ rows: [CategorySpend], currency: Currency) -> some View {
+        CardContainer {
+            VStack(alignment: .leading, spacing: 14) {
+                Label(L10n.format("Bu ayki harcamalar · %@", currency.symbol), systemImage: "chart.bar.fill")
+                    .font(.subheadline.weight(.semibold))
+
+                // Tek, renkli dağılım çubuğu
+                GeometryReader { proxy in
+                    HStack(spacing: 2) {
+                        ForEach(rows) { row in
+                            spendColor(row)
+                                .frame(width: max(4, (proxy.size.width - CGFloat(rows.count - 1) * 2) * row.share))
+                        }
+                    }
+                }
+                .frame(height: 10)
+                .clipShape(Capsule())
+                .accessibilityHidden(true)
+
+                ForEach(rows) { row in
+                    let category = row.categoryID.flatMap { session.category(id: $0) }
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(spendColor(row))
+                            .frame(width: 10, height: 10)
+                        Text(row.categoryID == nil ? L10n.text("Diğer") : (category?.name ?? L10n.text("Silinmiş kategori")))
+                            .font(.subheadline)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(Formatters.percent(row.share * 100))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(Formatters.money(row.total, currency: currency))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    private func spendColor(_ row: CategorySpend) -> Color {
+        guard let id = row.categoryID, let category = session.category(id: id) else {
+            return Color.secondary.opacity(0.4)
+        }
+        return Color(hex: category.colorHex)
+    }
+
     private func recentCard(_ viewModel: DashboardViewModel) -> some View {
         CardContainer(padding: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.format("Son hareketler · %@", viewModel.selectedAsset?.currency.symbol ?? ""))
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 4)
+                HStack {
+                    Text(L10n.format("Hesap hareketleri · %@", viewModel.selectedAsset?.currency.symbol ?? ""))
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    if !viewModel.recentTransactions.isEmpty {
+                        Button("Tümü") { onShowTransactions() }
+                            .font(.caption.weight(.semibold))
+                    }
+                }
+                .padding(.horizontal, 4)
 
                 if viewModel.recentTransactions.isEmpty {
                     EmptyStateView(
@@ -304,7 +292,13 @@ struct DashboardView: View {
                         action: { onQuickAdd(.expense) }
                     )
                 } else {
-                    ForEach(Array(viewModel.recentTransactions.enumerated()), id: \.element.id) { index, item in
+                    ForEach(viewModel.recentGroups) { group in
+                    Text(Formatters.relativeDayTitle(for: group.day))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 6)
+                    ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
                         Button {
                             editorMode = .edit(transaction: item)
                         } label: {
@@ -331,9 +325,10 @@ struct DashboardView: View {
                             }
                         }
 
-                        if index < viewModel.recentTransactions.count - 1 {
+                        if index < group.items.count - 1 {
                             Divider().padding(.leading, 54)
                         }
+                    }
                     }
                 }
             }

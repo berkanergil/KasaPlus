@@ -207,18 +207,36 @@ struct PlannedPaymentListView: View {
                 ForEach(viewModel.sections) { section in
                     Section {
                         ForEach(section.items) { payment in
-                            Button {
-                                editorRequest = PlannedPaymentEditorRequest(
-                                    draft: PlannedPaymentDraft(payment: payment)
-                                )
-                            } label: {
-                                PlannedPaymentRowView(
-                                    payment: payment,
-                                    category: viewModel.category(for: payment),
-                                    secondaryAmountText: viewModel.secondaryAmountText(for: payment)
-                                )
+                            HStack(spacing: 10) {
+                                Button {
+                                    editorRequest = PlannedPaymentEditorRequest(
+                                        draft: PlannedPaymentDraft(payment: payment)
+                                    )
+                                } label: {
+                                    PlannedPaymentRowView(
+                                        payment: payment,
+                                        category: viewModel.category(for: payment),
+                                        secondaryAmountText: viewModel.secondaryAmountText(for: payment)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+
+                                // Vadesi yaklaşan ya da geçen ödemede kaydırmadan "Ödedim".
+                                if payment.status == .pending && payment.daysRemaining() <= 7 {
+                                    // .borderless: listede satırın dokunuşunu ele geçirmesin.
+                                    Button {
+                                        paidConfirmation = payment
+                                    } label: {
+                                        Text("Ödedim")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(AppTheme.income)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 7)
+                                            .background(AppTheme.income.opacity(0.15), in: Capsule())
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
                             }
-                            .buttonStyle(.plain)
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 if payment.status == .pending {
                                     Button {

@@ -20,6 +20,23 @@ struct CurrencyAsset: Identifiable, Equatable {
     var id: Currency { currency }
 }
 
+/// Özetteki "Bu ayki harcamalar" satırı. `categoryID` nil ise kalan kategorilerin toplamıdır.
+struct CategorySpend: Identifiable, Equatable {
+    let categoryID: UUID?
+    let total: Double
+    let share: Double
+    var id: UUID { categoryID ?? CategorySpend.othersID }
+
+    static let othersID = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+}
+
+/// Banka ekstresi gibi gün başlıklı son hareketler.
+struct RecentDayGroup: Identifiable, Equatable {
+    let day: Date
+    let items: [FinanceTransaction]
+    var id: Date { day }
+}
+
 @MainActor
 @Observable
 final class DashboardViewModel {
@@ -31,6 +48,10 @@ final class DashboardViewModel {
     /// Birden çok para birimi varken tümünün ana para birimindeki yaklaşık karşılığı.
     private(set) var convertedTotal: Double?
     private(set) var recentTransactions: [FinanceTransaction] = []
+    /// Son hareketlerin güne göre gruplanmış hâli.
+    private(set) var recentGroups: [RecentDayGroup] = []
+    /// Seçili para biriminde bu ayın en büyük gider kategorileri.
+    private(set) var monthSpending: [CategorySpend] = []
     /// Bu ayın bütçe durumu.
     private(set) var budgetProgress: [BudgetProgress] = []
 
@@ -106,10 +127,41 @@ final class DashboardViewModel {
         refreshRecent()
     }
 
-    /// Son hareketler seçili para biriminde gösterilir.
+    /// Son hareketler ve harcama dağılımı seçili para biriminde gösterilir.
     func refreshRecent() {
         let currency = selectedAsset?.currency
-        recentTransactions = Array(allItems.filter { $0.currency == currency }.prefix(5))
+        let items = allItems.filter { $0.currency == currency }
+        recentTransactions = Array(items.prefix(6))
+
+        let calendar = Calendar.turkish
+        var groups: [RecentDayGroup] = []
+        for item in recentTransactions {
+            let day = calendar.startOfDay(for: item.date)
+            if let last = groups.last, last.day == day {
+                groups[groups.count - 1] = RecentDayGroup(day: day, items: last.items + [item])
+            } else {
+                groups.append(RecentDayGroup(day: day, items: [item]))
+            }
+        }
+        recentGroups = groups
+
+        let month = PeriodRange.make(period: .month, offset: 0)
+        let expenses = items.filter { $0.type == .expense && month.contains($0.date) }
+        let total = expenses.reduce(0) { $0 + $1.amount }
+        guard total > 0 else {
+            monthSpending = []
+            return
+        }
+        let ranked = Dictionary(grouping: expenses, by: \.categoryID)
+            .map { (id: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+            .sorted { $0.total > $1.total }
+        // En büyük dört kategori; kalanlar "Diğer" olarak tek satırda.
+        var rows = ranked.prefix(4).map { CategorySpend(categoryID: $0.id, total: $0.total, share: $0.total / total) }
+        let rest = ranked.dropFirst(4).reduce(0) { $0 + $1.total }
+        if rest > 0 {
+            rows.append(CategorySpend(categoryID: nil, total: rest, share: rest / total))
+        }
+        monthSpending = rows
     }
 
     var mainCurrency: Currency { converter.mainCurrency }

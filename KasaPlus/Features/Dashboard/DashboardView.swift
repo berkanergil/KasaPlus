@@ -100,13 +100,14 @@ struct DashboardView: View {
             TipView(FirstEntryTip())
             TipView(SiriTip())
         } leading: {
-            // Banka özeti gibi: kartın hemen altında hesap hareketleri.
-            recentCard(viewModel)
-        } trailing: {
+            // Ödeme yöntemlerine göre bakiye, hesap hareketlerinin üstünde.
             if let asset = viewModel.selectedAsset, !asset.methods.isEmpty {
                 methodsCard(asset)
             }
 
+            // Banka özeti gibi: kartın altında hesap hareketleri.
+            recentCard(viewModel)
+        } trailing: {
             if !viewModel.monthSpending.isEmpty, let asset = viewModel.selectedAsset {
                 spendingCard(viewModel.monthSpending, currency: asset.currency)
             }
